@@ -355,7 +355,7 @@ checkFwID / getFwID / FwID return error / checkFwID return error   (1.0.18 dms �
 | 1.0.18 原样 kernel+rootfs → 非活跃槽 | **2026-12-30 四台实机验证通过** | DTB 完全相同；槽镜像 = 官方 kernel+rootfs；四台二次冷重启/SSH/NSS/Wi-Fi/Mesh 正常（`15`、`17`） |
 | 1.0.10 / 2.0.2 / 2.1.2 原包 | 不可直接用于 scv1；网页升级到 2.0.x 亦不可行 | DTB 为 B 组；MP03.1 错配；MP02.1 有 GPIO/PHY 等差异；prodId 与 scv1(0x…151) 及现 1.0.18(0x…141) 均不匹配 |
 | WMA301 两包（1.0.8 fj / 1.0.12 sha，2026-12-30 核对） | 不可直接用于本机 | 另一型号 `wma301v1` / prodId `0x30101061`（移动定制，`domainName=tplogin.cn`、`multiDomainName` 含 `cmcc.wifi`）；hwVersion 虽同为 1.1，但 DTB 为 B 组（与 1.0.10/2.0.2/2.1.2 相同），与本机 A-MP03.1 板不一致，详见 §4 表下注 |
-| 2.0.x + 适配 DTB | 理论可行，未构建 | 需替换 `fdt@mp03.1` 并重算 FIT hash，验证模块兼容 |
+| 2.0.x + 适配 DTB | **离线已构建并自检通过，未上机**（2026-12-30） | 2.0.2 FIT 的 3 个 FDT 全部换成 1.0.18 的 A 组并重算 crc32+sha1 哈希（`official-mod/scripts/build_slot_202adapted.py`，双槽镜像 `verify_slot_image.py` PASS）；kernel@1 与 2.0.2 rootfs 原样。网页升级不行（prodId `0x30101041` ≠ 当前 `0x30101141`），只能槽刷；上机风险见 `docs/08` FAQ |
 | 官方 Web 刷自编/官改包 | 不可能 | RSA-1024 + productId/HwID/FwID |
 | scv1 1.0.12 官方整包 | 分支匹配、与基线一致 | 由 OTA 缓存取得，prodId `0x30101151`；在线更新会提示安装它（1.0.18 上不要点） |
 

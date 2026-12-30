@@ -291,6 +291,9 @@ sync; reboot
 
 - 1.0.12mod 自编镜像**仍未上机**；1.0.18 原样镜像已在四台实机验证（`15`、`17`）。
 - 1.0.18 rootfs 未瘦身/重打包（无内置 dropbear；靠干净种子 overlay）。
-- 2.0.x 适配（替换 `fdt@mp03.1` + 重算 FIT hash）未做。
+- 2.0.2 适配版**已离线构建、未上机**（2026-12-30）：把 2.0.2 FIT 的 3 个 B 组 FDT 换成 1.0.18 的 A 组
+  （`41c65dea…`/`3dfa08fa…`）并重算全部 FIT 哈希（crc32+sha1，注意属性名是 `algo`），kernel@1 与 rootfs 原样；
+  双槽镜像经 `verify_slot_image.py` PASS（高槽 md5 `e90ecf14…`、低槽 `eea3a31c…`，payload `a200478e…`），
+  构建脚本 `official-mod/scripts/build_slot_202adapted.py`（依赖 pip 的 `pyfdt`）。是否真机刷入待定，风险见 `docs/08`。
 - 1.0.18 阶段 2 的净化/增强（去 e-Link/云、替换 psh、限制 telnet、加入 armel 工具）未实施；旧 `noelink/nocloud/safety`
   已随旧 overlay 隔离，当前 1.0.18 下云/管理进程正常运行，如需恢复屏蔽需另行部署并验证。
