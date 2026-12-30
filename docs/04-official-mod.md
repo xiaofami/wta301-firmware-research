@@ -306,5 +306,6 @@ sync; reboot
 - **回滚恢复镜像已备**：`official-mod/scripts/build_slot_1012restore.py` 用仓库 1.0.12 基线构建
   高/低槽恢复镜像并 PASS（payload `7f8499219e4133982c8975f7c9fdce41` 与原厂活跃槽头 +0xa0 一致；
   高槽 md5 `6717699e…`、低槽 `71928ce9…`）——非活跃槽被试验镜像占用时，可由此重建回滚槽。
+  2.0.2 适配版的六角度离线验证结论与单台试验流程见 [`19-202-adapted-verification-and-trial.md`](19-202-adapted-verification-and-trial.md)。
 - 1.0.18 阶段 2 的净化/增强（去 e-Link/云、替换 psh、限制 telnet、加入 armel 工具）未实施；旧 `noelink/nocloud/safety`
   已随旧 overlay 隔离，当前 1.0.18 下云/管理进程正常运行，如需恢复屏蔽需另行部署并验证。
