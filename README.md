@@ -6,7 +6,8 @@
 > **原 ImmortalWrt 编译项目（v25.12.2 + IPQ5018 NSS 6.12 回移）已作废。**
 > 旧代码在分支 `archive/immortalwrt-build` 和标签 `immortalwrt-build-final`（最后提交 `46f4535`）。
 > 作废原因与复盘见 [`docs/06-immortalwrt-postmortem.md`](docs/06-immortalwrt-postmortem.md)。
-> 仓库名 `wta301-immortalwrt-nss` 是历史遗留名称，当前内容已与原编译项目无关。
+> 仓库名已于 2026-12-30 从 `wta301-immortalwrt-nss` 更名为 **`wta301-firmware-research`**
+> （旧链接由 GitHub 自动跳转）。旧名是历史遗留，当前内容与原 ImmortalWrt 编译项目无关。
 
 本档案所有逆向、构建与官改均为离线研究，**没有把任何自编/官改镜像写入过实机**。
 三台设备逐台唯一的 `factory_info`、`art`、`rootfs_data`、完整 MAC/SN、登录口令及含测试口令的官改成品
@@ -28,6 +29,7 @@
 | [`docs/08-faq-and-checklist.md`](docs/08-faq-and-checklist.md) | FAQ、刷机前/后检查清单、故障排查、风险矩阵、术语表 |
 | [`docs/09-appendix-data.md`](docs/09-appendix-data.md) | 附录：槽头 hexdump、DTB 差异、插件/模块清单、OEM 字段、文件差异统计 |
 | [`docs/10-stable-1012-plan.md`](docs/10-stable-1012-plan.md) | 基于现有 1.0.12 的稳定使用方案：只改 overlay、风险对比、可选储备镜像 |
+| [`docs/11-ota-cloud-endpoints.md`](docs/11-ota-cloud-endpoints.md) | OTA / 云端升级地址（TP-Link 云、电信 e-Link）、固件获取可行性与只读探测结果 |
 
 配套目录：
 

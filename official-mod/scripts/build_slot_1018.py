@@ -5,7 +5,7 @@ Keeps the existing 1.0.12 high-slot u-boot (md5 f56b29c9...) in the TP header.
 import hashlib, struct
 from pathlib import Path
 W = Path(__file__).resolve().parent
-B = W / "backup"; S = Path("/Volumes/exchange/wta301-immortalwrt-nss/stock-review"); O = W / "out-1018"
+B = W / "backup"; S = Path("/Volumes/exchange/wta301-firmware-research/stock-review"); O = W / "out-1018"
 O.mkdir(exist_ok=True)
 def md5(b): return hashlib.md5(b).hexdigest()
 def be(b,o): return struct.unpack_from(">I", b, o)[0]

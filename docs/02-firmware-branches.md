@@ -273,7 +273,14 @@ get mesh2 join type failed
 ```
 
 1.0.12 的 `dms` 中没有这些字符串；加上插件差异（`multiband_wds`、`wired_extender`），
-可以认为“1.0.18 属于带易展/Mesh 2.0 逻辑的分支”。但以下仍未知：
+可以认为“1.0.18 属于带易展/Mesh 2.0 逻辑的分支”。另外 1.0.18 仍保留 mesh1.0 兼容分支：
+
+```text
+cap is mesh1.0 dev, do not support client ucast key
+```
+
+外部资料（TP-Link/电信“WTA301 搭配 AC 一体机易展 2.0 配置指导”，2024）也明确写明
+WTA301 电信 1.1 升级到 1.0.18 后支持易展 2.0（搭配 AC 一体机）。但以下仍未知：
 
 - 1.0.18 节点与 1.0.12 节点能否混合组网（可能三台都要升 1.0.18）；
 - 1.0.18 的 `WTA301v1` 用户态在 scv1 的 `factory_info`/prodId 下是否正常；

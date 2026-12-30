@@ -2,7 +2,7 @@
 """Build low-slot B (0x800000) images for official-mod / 1.0.18 using low-slot TP header template."""
 import hashlib, struct
 from pathlib import Path
-W=Path(__file__).resolve().parent; B=W/'backup'; S=Path('/Volumes/exchange/wta301-immortalwrt-nss/stock-review')
+W=Path(__file__).resolve().parent; B=W/'backup'; S=Path('/Volumes/exchange/wta301-firmware-research/stock-review')
 def md5(b): return hashlib.md5(b).hexdigest()
 def be(b,o): return struct.unpack_from('>I',b,o)[0]
 hdr_tpl=bytearray((B/'mtd13_firmware_bak.bin').read_bytes()[:0x20000])
