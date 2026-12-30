@@ -165,3 +165,5 @@ sh /tmp/post_trial_acceptance_202.sh > /tmp/acceptance2.log 2>&1
 全分区备份清单（md5）、Stage A–F 各阶段日志、两次 `acceptance*.log`、
 最终结论一句话（成功：版本/双频/Mesh 状态；失败：卡在哪一步、关键日志摘录）。
 公开问题排查时只引用脱敏摘录，不带口令/token/完整 MAC/SN。
+
+> 现场排障：r2 首次进入 2.0.2 时遇到 overlay UBIFS 损坏（SSH 未起）及修复 방법，见 [docs/22](22-trial202-r2-overlay-repair.md)。切槽前务必确认 1.0.18 下 dmesg 无 UBIFS error，且不要使用 ARP 中转/毒化。
