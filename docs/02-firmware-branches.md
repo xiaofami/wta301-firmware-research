@@ -110,10 +110,20 @@ python3 tools/firmware_inspect.py firmware/wta301e3tymesh3v1_2.0.2.bin --extract
 | 版本 | `oem.xml` device | prodId |
 |---|---|---|
 | 1.0.12（四台 scv1 / 官方整包） | `WTA301scv1` | `0x30101151` |
-| 1.0.18 | `WTA301v1` | `0x30101141` |
+| 1.0.18 | `WTA301v1` / `wta301v1`（WMA301 包） | `0x30101141` / `0x30101061` |
 | 1.0.10 | `WTA301v1` | `0x30101041` |
 | 2.0.2 | `WTA301v1` | `0x30101041` |
 | 2.1.2 | `WTA301v1` | `0x30101071` |
+
+> **WMA301 两包核对注记（2026-12-30，用户提供，未入仓）**：
+> `wma301fjv1_cn_1_0_8_up_boot(230407)_2023-04-07_16.07.48.bin`（md5 `b1fc1d4d73a5dd2676d815605a9640fd`）
+> 与 `wma301shav1_cn_1_0_12_up_boot(240119)_2024-01-19_10.50.41.bin`（md5 `e0fc72ffa57c37ceaee221c27fa1ee47`）：
+> `oem.xml` device=`wma301v1`、modelName=`WMA301`、prodId=`0x30101061`、`modelVer=1.1`（`custom_model.xml`
+> 的 hwVersion 同为 1.1、cpuModel 同写 `IPQ0509`，与 WTA301 一样不能区分硬件）；`domainName=tplogin.cn`、
+> `multiDomainName` 含 `cmcc.wifi`，即中国移动定制。FIT 的 3 个 FDT md5 为 B 组
+> （`mp03.1=7b5f60d9818c…`、`mp02.1=a82f281822e4…`、`mp03.3=2b963921f063…`），与 WTA301 电信魔方 v1.1
+> 实机（A 组 `A-MP03.1`：IPQ5018 内置 2.4G + 单 QCN6122 5G）**不是同一板级配置**，不能互刷；其内核构建时间
+> 分别为 Apr 7 2023 与 Jan 19 2024。
 
 `custom_model.xml` 与 OEM 配置差异：
 
@@ -331,6 +341,11 @@ checkFwID / getFwID / FwID return error / checkFwID return error   (1.0.18 dms �
   `PIN/DevID/hwIDDes/FlashSign` 等）。
 - 结论：官方 Web 升级和原厂 failsafe 都要求 TP RSA-1024 签名 + productId/HwID/FwID 等匹配。
   **自编/官改包不可能从官方 Web 升级**；“免拆刷机”只能靠已 root 系统内的 mtd 或 TTL u-boot 写非活跃槽。
+- **刷到 1.0.18 后机制未变，只是比对基准换了**：当前 rootfs 自报 prodId 为 `0x30101141`（`WTA301v1`），
+  Web 升级仍查「RSA 签名 + prodId + HwID/FwID + 版本」。2.0.2（`0x30101041`）、2.1.2（`0x30101071`）
+  与当前基准也不匹配，**不能从网页更新到 2.0.x**；唯一 prodId 对得上的官方包就是 1.0.18 本身。
+  另 HwID/FwID 来自产线 `factory_info`，不会因刷 rootfs 而改变（见 FAQ「强刷 1.0.18 后能切换 OEM…」）。
+  即使绕过校验写槽，2.0.x 的 B 组 DTB 在本机（A 组板）上启动也会错配（见 §5）。
 
 ## 8. 兼容性结论
 
@@ -338,7 +353,8 @@ checkFwID / getFwID / FwID return error / checkFwID return error   (1.0.18 dms �
 |---|---|---|
 | 四台 scv1 刷前原厂 1.0.12 | 基线（现均已切到 1.0.18） | 2026-12-23 三台备份 kernel/rootfs/u-boot 逐字节一致；新节点 `s` 同分支；scv1 1.0.12 官方整包拆包与基线一致 |
 | 1.0.18 原样 kernel+rootfs → 非活跃槽 | **2026-12-30 四台实机验证通过** | DTB 完全相同；槽镜像 = 官方 kernel+rootfs；四台二次冷重启/SSH/NSS/Wi-Fi/Mesh 正常（`15`、`17`） |
-| 1.0.10 / 2.0.2 / 2.1.2 原包 | 不可直接用于 scv1 | DTB 为 B 组；MP03.1 错配；MP02.1 有 GPIO/PHY 等差异 |
+| 1.0.10 / 2.0.2 / 2.1.2 原包 | 不可直接用于 scv1；网页升级到 2.0.x 亦不可行 | DTB 为 B 组；MP03.1 错配；MP02.1 有 GPIO/PHY 等差异；prodId 与 scv1(0x…151) 及现 1.0.18(0x…141) 均不匹配 |
+| WMA301 两包（1.0.8 fj / 1.0.12 sha，2026-12-30 核对） | 不可直接用于本机 | 另一型号 `wma301v1` / prodId `0x30101061`（移动定制，`domainName=tplogin.cn`、`multiDomainName` 含 `cmcc.wifi`）；hwVersion 虽同为 1.1，但 DTB 为 B 组（与 1.0.10/2.0.2/2.1.2 相同），与本机 A-MP03.1 板不一致，详见 §4 表下注 |
 | 2.0.x + 适配 DTB | 理论可行，未构建 | 需替换 `fdt@mp03.1` 并重算 FIT hash，验证模块兼容 |
 | 官方 Web 刷自编/官改包 | 不可能 | RSA-1024 + productId/HwID/FwID |
 | scv1 1.0.12 官方整包 | 分支匹配、与基线一致 | 由 OTA 缓存取得，prodId `0x30101151`；在线更新会提示安装它（1.0.18 上不要点） |

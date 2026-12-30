@@ -220,6 +220,25 @@ cat /etc/wta301-trial/confirmed
   - **恢复出厂**会清配置与 overlay：会重置 Web/网络/Mesh 配置并清掉 overlay 里的 dropbear/账号/看门狗，
     但 `boot_flag` 不变、仍启动 1.0.18（见 §4.1）。
 
+### 4.6 Overlay 更新了吗？旧配置会冲突吗？
+
+**已更新（换干净种子），旧 1.0.12 配置不再被合并视图读取，不会与 1.0.18 冲突。**
+
+实机流程（四台一致，日志在私有归档 `apply.log`/`stage3-verify.log`）：
+
+1. `--apply` 先把整份旧 overlay 打包离机（`/tmp/overlay_backup_<ts>.tar.gz`，两端核对 md5 后上传私有归档）；
+2. 旧 overlay 全部条目移到 `/tmp/overlay/root/wta301-1012-backup/<ts>/` 隔离区——文件物理上还在同一
+   overlay 分区里（为回滚留底），但路径在 `/wta301-1012-backup/` 下，**不在 `/etc` 等活动路径**，
+   1.0.18 启动时不会合并/执行它们（旧 `noelink/nocloud/safety/telnet23`、`autoPlugin`、旧 hosts 等均未运行）；
+3. 活动 overlay 只写入干净种子：`passwd/shadow/group/profile`（原样复制，保留 root 口令）、
+   dropbear 及其库依赖、`mtd`、`wta301-confirm/rollback/restore` 看门狗脚本；
+   `/etc/config` 为空、`/etc/rc.d` 只有 `S60dropbear`、`S99wta301-trial-rollback`；
+4. 共享配置卷 mtd3 **不属于 overlay**，按设计保留（LAN/Web/Mesh 等原厂配置延续，见 §4.5）；
+   1.0.18 用自己的模板补齐新配置项（如 `administration`、`telnet`、`ping_watchdog`），不读旧 overlay 配置。
+
+注意：隔离区文件还在，直到你确认稳定前**不要删**（也是回滚脚本的恢复源）。若以后想彻底清掉旧文件，
+须在离机 tar 备份确认完好后，另行人工清理隔离目录并再验证一次冷重启——本轮没有做这一步。
+
 ## 5. 回滚与备份
 
 每台设备上：

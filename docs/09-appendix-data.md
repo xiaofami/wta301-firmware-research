@@ -79,6 +79,7 @@
 ```text
 版本     device       prodId       fullName/model/modelVer                 domainName  reboot/reset/upgrade
 1.0.12   WTA301scv1   0x30101151   TP-LINK Wireless Router WTA301 / 1.1     router.ctc  45 / 50 / 125
+WMA301 1.0.8/1.0.12  wma301v1 0x30101061  TP-LINK Wireless Router WMA301 / 1.1  tplogin.cn(+cmcc.wifi) 45 / 50 / 125
 1.0.18   WTA301v1     0x30101141   同上                                     router.ctc  105 / 110 / 185
 1.0.10   WTA301v1     0x30101041   同上                                     router.ctc  45 / 50 / 125
 2.0.2    WTA301v1     0x30101041   同上                                     router.ctc  105 / 110 / 185
@@ -147,6 +148,8 @@ only in 1.0.12: 无
 
 ```text
 1.0.12  00 01 00 08 ff 00 00 00 00 00 00 00 00 00 00 00
+WMA301 fj 1.0.8  00 01 00 06 fc 00 00 00 00 00 00 00 00 00 00 00
+WMA301 sha 1.0.12 00 01 00 07 fe 00 00 00 00 00 00 00 00 00 00 00
 1.0.18  00 01 00 0d ff f8 00 00 00 00 00 00 00 00 00 00
 1.0.10  00 01 00 09 ff 80 00 00 00 00 00 00 00 00 00 00
 2.0.2   00 01 00 0e ff fc 00 00 00 00 00 00 00 00 00 00
