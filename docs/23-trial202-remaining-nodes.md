@@ -53,7 +53,7 @@ reboot
 ## 通过 macOS 本机引导 e-Link 取临时 shell（不动路由器、不发广播）
 
 修复 r2 早期使用了 r1 上的 ARP 中转/iptables，影响了局域网，已弃用。master 阶段改为全部在 Mac
-本机完成（`mac_master_elink.sh`）：
+本机完成（现场一次性脚本为 `mac_master_elink.sh`，仓库中的通用化版本是 `tools/mac_elink_bootstrap.sh`；修复脚本为 `tools/repair_overlay_ubi.sh`，种子生成脚本为 `tools/build_seed_overlay.py`）：
 
 1. 只向目标节点（单播）发 ARP 应答：告诉它 `10.89.2.1` 的 MAC 是本机，避免影响其他设备；
 2. 本机开启 `net.inet.ip.forwarding=1`，并加载 pf 规则把目标节点发往任意地址 32768 端口的 TCP

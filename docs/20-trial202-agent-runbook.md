@@ -169,3 +169,7 @@ sh /tmp/post_trial_acceptance_202.sh > /tmp/acceptance2.log 2>&1
 > 现场排障：r2 首次进入 2.0.2 时遇到 overlay UBIFS 损坏（SSH 未起）及修复 방법，见 [docs/22](22-trial202-r2-overlay-repair.md)。切槽前务必确认 1.0.18 下 dmesg 无 UBIFS error，且不要使用 ARP 中转/毒化。
 
 > 后续三台（r2/master/r1）的 UBIFS 问题、修复方式与 Mac 本机 e-Link 引导方案见 [docs/23](23-trial202-remaining-nodes.md)。
+
+> 完整可照做指南（镜像修改、分区/UBIFS 修复、低槽变体、本机 e-Link 引导、回滚，以及新增脚本
+> `rebuild_slot_image.py`、`build_seed_overlay.py`、`repair_overlay_ubi.sh`、`mac_elink_bootstrap.sh`）
+> 见 [docs/24](24-trial202-complete-guide.md)。

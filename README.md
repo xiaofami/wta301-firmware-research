@@ -11,6 +11,15 @@
 
 2026-12-25 之前的逆向、构建与官改研究为离线研究；**2026-12-30 已按无拆机方案对四台 WTA301scv1 完成 1.0.18 实机写入、确认与二次冷重启验收**（`r1`、`r2`、新节点 `s`、`master` 全部运行 1.0.18，SSH/root、NSS/ECM、Wi-Fi 与 Mesh 控制面正常），完整记录见 [`docs/15-no-teardown-field-report.md`](docs/15-no-teardown-field-report.md)。独立复核确认这不是“只改版本号”：运行内核编译时间为官方 1.0.18 的 `Thu Jun 8 18:23:11 CST 2023`，写入槽内容与官方 1.0.18 `kernel.fit` + `rootfs.squashfs` 逐字节一致，模块大小/系统时间/OEM/业务进程均切到 1.0.18，详见 [`docs/17-1018-independent-verification.md`](docs/17-1018-independent-verification.md)。`docs/01`–`14` 中“未上机 / 未执行”的描述是当时离线阶段的历史状态，实机结果以 `docs/15`、`docs/17` 为准。
 
+**2026-12-30 晚更新：四台 WTA301scv1 已全部升级到 2.0.2 适配固件并完成二次冷重启验收**
+（`s`、`r2`、`master` 走非活跃高槽 `flag=02`，`r1` 走非活跃低槽 `flag=01`；SSH/root、NSS/ECM、2.4G/5G、Mesh 与
+外网均正常）。刷写中 `r2`/`master` 首次进入 2.0.2 时遇到 overlay UBIFS 损坏导致 SSH 未起，按本仓库流程重建
+`ubi0_0` 并写回种子 overlay 后修复；`r1` 发现旧 overlay 已有坏节点，改用跳过第二次 `--apply` 的最小写入路径成功。
+**从镜像修改、分区/recovery 修复到刷写验收的完整可照做指南见 [`docs/24-trial202-complete-guide.md`](docs/24-trial202-complete-guide.md)**，
+现场记录见 `docs/21`、`docs/22`、`docs/23`；分发用通用脱敏 2.0.2 适配单槽镜像在
+[`firmware/wta301-2.0.2-adapted/`](firmware/wta301-2.0.2-adapted/)（`0xd0..0x20000` 设备字节已置 `0xFF`，
+不含设备 MAC/SN/口令）。
+
 四台设备逐台唯一的 `factory_info`、`art`、`rootfs_data`、完整 MAC/SN、登录口令、shadow 哈希、overlay 备份和原始日志均未上传到本仓库（原因见 [`docs/05-stock-backups.md`](docs/05-stock-backups.md)）。
 
 ---
@@ -40,6 +49,9 @@
 | [`docs/19-202-adapted-verification-and-trial.md`](docs/19-202-adapted-verification-and-trial.md) | **2.0.2 适配版多角度验证与单台试验流程**：启动链/FIT/DTB/内核模块/rootfs/可复现性六维核对、剩余风险与回滚路径（离线完成、未上机） |
 | [`docs/20-trial202-agent-runbook.md`](docs/20-trial202-agent-runbook.md) | **2.0.2 适配版单台试验执行手册**（给设备侧 agent）：资产校验表、逐台槽位映射、Stage A–F 步骤、验收标准与回滚；试验包在 OpenList `/WTA301-build/stock-mod/trial202/` |
 | [`docs/21-trial202-header-fix.md`](docs/21-trial202-header-fix.md) | trial202 槽镜像头部修正：刷完 1.0.18 后非活跃槽 u-boot 变为 `f56b29c9…`，记录修正版/逐节点镜像哈希与预检方法 |
+| [`docs/22-trial202-r2-overlay-repair.md`](docs/22-trial202-r2-overlay-repair.md) | **r2 现场记录**：2.0.2 首次启动 overlay UBIFS 损坏（SSH 未起）的根因与 `ubi0_0` 重建修复 |
+| [`docs/23-trial202-remaining-nodes.md`](docs/23-trial202-remaining-nodes.md) | **r2/master/r1 现场记录**：三次 UBIFS 坏节点处理、r1 低槽最小写入路径、macOS 本机 e-Link 引导与教训 |
+| [`docs/24-trial202-complete-guide.md`](docs/24-trial202-complete-guide.md) | **完整可复现指南**：镜像修改（DTB/radioScheme/槽头重建）、分区与双槽原理、刷写 Stage A–F、低槽变体、UBIFS 损坏修复、本机 e-Link、验收与回滚 |
 | [`docs/manuals/`](docs/manuals/) | TP-Link WTA301 1.1 **官方使用手册** PDF（2021-05-26，2 页）及来源/校验值 |
 
 配套目录：
@@ -47,8 +59,9 @@
 | 目录 | 内容 |
 |---|---|
 | [`firmware/`](firmware/) | 4 个用户提供的官方升级包 + **scv1 1.0.12 官方整包（OTA 取得，共 5 个官方包）** + 原始三台共有的 1.0.12 基线 + 校验值 |
-| [`official-mod/`](official-mod/) | 官改构建脚本、`mtd` 工具、`bootflag` 文件；成品镜像不在公开仓库 |
-| [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符）、`prepare_overlay_1018.sh`（**实机适配版**：自动识别 `/tmp/overlay/root`、跳过 libubox 覆盖、含 900s 看门狗）、`post_flash_acceptance.sh`（1.0.18 验收采集）、`recv_overlay_backup.py`（PC 端接收 overlay 备份）、`fetch_branch_updates.py`（按分支从设备 cloud 配置提取下发 URL 下载归档，或用自己设备的 token 查询 SRV，token 不落盘；见 `docs/18` §10） |
+| [`firmware/wta301-2.0.2-adapted/`](firmware/wta301-2.0.2-adapted/) | **2.0.2 适配版通用脱敏单槽镜像**（高槽/低槽各一，20,709,376 B；前 `0xd0` 与 payload 同实机版，`0xd0..0x20000` 置 `0xFF`）；MD5/说明及刷前校验步骤见目录内 README |
+| [`official-mod/`](official-mod/) | 官改构建脚本（`build_slot_202adapted.py`、`patch_rootfs202_radio_scheme.sh` 等精确算法）、`mtd` 工具、`bootflag` 文件；逐台成品镜像不在公开仓库 |
+| [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验，只比对前 `0xd0`）、**`rebuild_slot_image.py`**（按目标设备 mtd13 头重建槽镜像）、**`build_seed_overlay.py`**（从 overlay 备份生成干净种子 tar）、**`repair_overlay_ubi.sh`**（设备端重建损坏的 `ubi0_0`）、**`mac_elink_bootstrap.sh` + `elink_srv.py`**（macOS 本机 e-Link 引导取临时 shell，仅单播目标、自动恢复）、`prepare_overlay_1018.sh`（**实机适配版**：自动识别 `/tmp/overlay/root`、跳过 libubox 覆盖、含 900s 看门狗）、`post_trial_acceptance_202.sh`（2.0.2 验收采集）、`post_flash_acceptance.sh`（1.0.18 验收采集）、`recv_overlay_backup.py`（PC 端接收 overlay 备份）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符）、`fetch_branch_updates.py`（按分支从设备 cloud 配置提取下发 URL 下载归档，或用自己设备的 token 查询 SRV，token 不落盘；见 `docs/18` §10） |
 
 ---
 

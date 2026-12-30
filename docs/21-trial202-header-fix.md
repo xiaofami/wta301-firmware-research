@@ -41,3 +41,21 @@
 把头部文件和所选镜像拉回 PC（WTA301 原厂 rootfs 没有 python3，不能在设备上跑），再在 PC 上执行
 `python3 verify_slot_image.py --image slot.bin --template mtd13_header_template.bin --slot high|low`，
 输出 `RESULT: PASS` 才允许写入。
+
+## 按目标设备头部自动重建槽镜像（公开脚本）
+
+```bash
+# 1) 设备上只读取出目标槽真实头部（0x20000 字节）
+dd if=/dev/mtd13 bs=131072 count=1 of=/tmp/mtd13_header_template.bin
+# 2) PC 上用 rebuild_slot_image.py 保持 payload 不变、套用真实头部并重算 +0xa0，自动 verify
+python3 tools/rebuild_slot_image.py \
+  --source firmware/wta301-2.0.2-adapted/op_single_high_2.0.2adapted.bin \
+  --template mtd13_header_template.bin --slot high \
+  --out by-node/<node>/op_single_high_2.0.2adapted.bin
+# 必须输出 RESULT: PASS
+```
+
+公开仓库 [`firmware/wta301-2.0.2-adapted/`](../firmware/wta301-2.0.2-adapted/) 为**通用脱敏版**：
+前 `0xd0` 与 payload 与实机版一致，`0xd0..0x20000` 置 `0xFF`（不含各台设备旧数据）。
+MD5：high `43381becb2a6959e748e5e8dd33e1fdf`、low `79c8f102e7527d4dd93a2cbadee1d90e`
+（与实机逐台镜像整文件哈希不同，仅因 `0xd0..0x20000` 填充不同）。
