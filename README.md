@@ -30,6 +30,7 @@
 | [`docs/09-appendix-data.md`](docs/09-appendix-data.md) | 附录：槽头 hexdump、DTB 差异、插件/模块清单、OEM 字段、文件差异统计 |
 | [`docs/10-stable-1012-plan.md`](docs/10-stable-1012-plan.md) | 基于现有 1.0.12 的稳定使用方案：只改 overlay、风险对比、可选储备镜像 |
 | [`docs/11-ota-cloud-endpoints.md`](docs/11-ota-cloud-endpoints.md) | OTA / 云端升级地址（TP-Link 云、电信 e-Link）、固件获取可行性与只读探测结果 |
+| [`docs/12-safe-ttl-flash-plan.md`](docs/12-safe-ttl-flash-plan.md) | **安全强刷方案**：TTL 进原厂 U-Boot → TFTP → 只写非活跃槽 → 回读 CRC32 → 切 flag；含预检与最坏情况 TTL 回退 |
 
 配套目录：
 
@@ -37,7 +38,7 @@
 |---|---|
 | [`firmware/`](firmware/) | 4 个用户提供的官方升级包 + 三台共有的 1.0.12 scv1 基线 + 校验值 |
 | [`official-mod/`](official-mod/) | 官改构建脚本、`mtd` 工具、`bootflag` 文件；成品镜像不在公开仓库 |
-| [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验） |
+| [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符） |
 
 ---
 

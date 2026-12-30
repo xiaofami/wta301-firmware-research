@@ -165,3 +165,5 @@ B 组 MP02.1              a82f281822e4ddd9f808e967e9bb0e04
   e-Link 地址与只读探测）；补充 1.0.18 同时含 mesh1.0 兼容分支与 mesh2.0 逻辑、外部资料确认 1.0.18 支持易展 2.0；
   更正 dms 升级校验说明（`Check pn failed` 是 Mesh 报文 PN，不是 OEM PN；升级校验为 RSA + productId/HwID/FwID），
   并补充“强刷 1.0.18 后切换 OEM / 接收更新”的 FAQ。
+- 2026-12-30：新增 `12-safe-ttl-flash-plan.md` 与 `tools/ttl_catch_prompt.py`：TTL 抢 `IPQ5018#`、TFTP 预检、
+  只写非活跃槽、crc32 回读、最后写 boot_flag 的安全强刷流程，以及最坏情况的 TTL `boot_flag` 回退步骤。
