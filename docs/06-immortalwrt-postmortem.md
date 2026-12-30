@@ -128,4 +128,4 @@ build12：prepare.sh 补上 fstools/0001-fstools-honor-fstools_overlay_name.patc
   Wi-Fi offload 配置、ath11k/mac80211 补丁、DSA tagger/family 支持与实际数据路径。仅“能编译出镜像”不等于 NSS 可用。
 - 移植现成板级底座时，硬件 GPIO/串口/复位脚必须逐项用实机 DT 核对；HeRockOne 的 S7 板与 scv1 不一致（UART/按键/复位）。
 - FIT 的 `default` 配置不等于实机 u-boot 会选的配置；WTA301 原厂 u-boot 选 `config@mp03.1`。
-- “原厂 Web 升级”有 RSA 签名与 OEM/PN/HwID 校验，任何自编/官改都不可能从 Web 升级，只能借助已 root 的 mtd 或 TTL。
+- “原厂 Web 升级”有 RSA 签名与 OEM/HwID/FwID 校验，任何自编/官改都不可能从 Web 升级，只能借助已 root 的 mtd 或 TTL。

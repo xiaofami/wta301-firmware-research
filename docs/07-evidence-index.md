@@ -162,4 +162,6 @@ B 组 MP02.1              a82f281822e4ddd9f808e967e9bb0e04
 - 2026-12-25：ImmortalWrt 编译路线作废（分支/标签归档）；仓库转为原厂固件与研究档案；上传 4 个原厂包与 1.0.12 基线；
   **只保留 4 个官方 `.bin`（不含重复压缩档）；全部文档重整（表格收窄、哈希/长清单改用代码块）并扩充附录、FAQ 与检查清单**。
 - 2026-12-30：仓库更名为 `wta301-firmware-research`；新增 `11-ota-cloud-endpoints.md`（TP-Link 云 OTA / 电信
-  e-Link 地址与只读探测）；补充 1.0.18 同时含 mesh1.0 兼容分支与 mesh2.0 逻辑、外部资料确认 1.0.18 支持易展 2.0。
+  e-Link 地址与只读探测）；补充 1.0.18 同时含 mesh1.0 兼容分支与 mesh2.0 逻辑、外部资料确认 1.0.18 支持易展 2.0；
+  更正 dms 升级校验说明（`Check pn failed` 是 Mesh 报文 PN，不是 OEM PN；升级校验为 RSA + productId/HwID/FwID），
+  并补充“强刷 1.0.18 后切换 OEM / 接收更新”的 FAQ。

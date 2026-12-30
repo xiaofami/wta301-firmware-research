@@ -7,7 +7,7 @@
 ### 1.1 固件与版本
 
 **问：四个官方包能直接刷吗？**
-不能。它们都是 `55 AA 4C 5E` 易展工厂容器，不是 Flash 槽镜像；官方 Web 还会因 productId/PN/HwID 与 RSA-1024 签名拒绝。
+不能。它们都是 `55 AA 4C 5E` 易展工厂容器，不是 Flash 槽镜像；官方 Web 还会因 productId/HwID/FwID 与 RSA-1024 签名拒绝。
 必须先拆出 kernel/rootfs，按槽几何拼槽镜像并重算槽头 md5。
 
 **问：哪个官方包跟三台 WTA301scv1 最接近？**
@@ -33,7 +33,7 @@
 已作为 baseline 放在 `firmware/scv1-1.0.12-baseline/`。完整的原厂槽镜像请使用各台自己的备份。
 
 **问：官方 Web 能不能刷官改包？**
-不能。dms 校验 RSA-1024 签名（公钥在 rootfs，私钥不在设备）+ productId/PN/HwID。即使包内容来自官方
+不能。dms 校验 RSA-1024 签名（公钥在 rootfs，私钥不在设备）+ productId/HwID/FwID。即使包内容来自官方
 （如 1.0.18），只要 prodId 不匹配也会被拒。
 
 ### 1.2 启动与刷机
@@ -103,14 +103,28 @@ rootfs 基线里只有公共固件，运行期校准从本机 mtd2 读取。
 `WTA301scv1`/`WTA301v1`/`e3tyv1`/`e3tymesh3v1`/`shv1` 是 OEM/运营商软件分支，不是硬件型号。
 
 **问：有 root 后能“解除固件更新校验”升级 1.0.18 吗？**
-- 不需要破解官方 Web 的 RSA/PN 校验：有 root 就可以直接用 `mtd` 写非活跃槽里的 1.0.18 槽镜像，再写
+- 不需要破解官方 Web 的 RSA/HwID 校验：有 root 就可以直接用 `mtd` 写非活跃槽里的 1.0.18 槽镜像，再写
   `boot_flag` 切换（见 `04-official-mod.md` §7）。这是绕过官方升级器，而不是把官方升级器改造成能刷自编包。
-- 若指修改 `dms` 里的 productId/PN/RSA 检查让官方 Web 接受 1.0.18：技术上可行但复杂且没必要；官方 bin 是
+- 若指修改 `dms` 里的 productId/HwID/FwID/RSA 检查让官方 Web 接受 1.0.18：技术上可行但复杂且没必要；官方 bin 是
   工厂容器，仍需经平台升级逻辑拆包写槽；改坏了还可能破坏当前系统。一级 u-boot 的槽头 md5/几何校验无法跳过，
   但可按规则重算槽头通过。
 - 1.0.18 能否升级成功：**引导链上可行**（用正确槽头重建的 r1 高槽 / master,r2 低槽镜像）；但 1.0.18 是
   `WTA301v1` 分支且构建早于 1.0.12，OEM 不匹配、旧 overlay、NSS/Wi-Fi/Mesh 2.0 兼容性未验证；校验通过后启动失败
   不会自动回退。建议先备份 overlay、接 TTL 或准备看门狗，先只试 r1。
+
+**问：强刷 1.0.18 后能切换 OEM 分支、正常接收后续更新吗？**
+- 启动 1.0.18 后，系统侧确实在跑 `WTA301v1`/`wta301e3tyv1` 分支的 rootfs（prodId `0x30101141`、
+  `facIp=192.168.2.1` 等）；但逐台唯一的 `mtd1 factory_info`（MAC/SN/PN/HwID/密钥等）仍是原机，
+  不能把设备变成官方 v1 设备。
+- 仅修改 rootfs 的 `oem.xml`/`custom_model.xml`（如改成 1.0.18 的 prodId）只是“自称”：`dms` 升级还会做
+  RSA-1024 签名 + productId + `checkHwID`/`checkFwID` + 版本检查，HwID 来自产线写入的 `factory_info`
+  （`MacTool` 的 `PIN/DevID/hwIDDes/FlashSign`），不是 rootfs 文本。改 XML 能否过官方 Web **未验证**，
+  很可能仍被 HwID/FwID/签名拒绝；云 OTA 还依赖设备绑定与上报的 `hwId/fwId/deviceModel/deviceHwVer`，
+  改 oem.xml 不等于云端变成 v1 设备，不会因此正常收到 v1 分支更新。
+- 即使真的收到 v1 分支后续更新，也可能是 B 组 DTB（2.0.x，与本机 scv1 不匹配）或覆盖自改 rootfs/root 权限，
+  风险更大；修改/伪造 `mtd1 factory_info` 风险极高，不建议。
+- 结论：刷 1.0.18 只是“在 scv1 硬件上跑 v1 分支 rootfs”的实验；不要把切换 OEM 当作正常接收官方更新的通道。
+  稳妥做法是保留原 `WTA301scv1` 身份与 1.0.12 槽位，未来要更新只用官方 scv1 包手动写非活跃槽。
 
 ## 2. 刷机前检查清单（若将来执行）
 
@@ -155,7 +169,7 @@ rootfs 基线里只有公共固件，运行期校准从本机 mtd2 读取。
   无 TTL 时看门狗仅在用户态能运行时有效。
 - **5G 不可用 / 网口全挂**：刷了 2.0.x 等 B 组 DTB 固件（GPIO/PHY 不匹配）。不要直接刷；回到 1.0.12；
   需要 2.0.x 则替换 `fdt@mp03.1` 并重算 FIT hash。
-- **官方 Web 拒升级**：prodId/PN/HwID 不匹配或包非 RSA 签名。预期行为；只能已 root mtd 或 TTL 写非活跃槽。
+- **官方 Web 拒升级**：prodId/HwID/FwID 不匹配或包非 RSA 签名。预期行为；只能已 root mtd 或 TTL 写非活跃槽。
 - **1.0.18 默认 IP 变了**：`oem.xml` 新增 `facIp=192.168.2.1`。尝试 192.168.2.1；旧 overlay 可能保留原网段配置。
 - **刷后 SSH 不通（1.0.18）**：1.0.18 原样 rootfs 无 dropbear，依赖旧 overlay。使用旧 overlay 或后续重打包加入 SSH。
 - **`/tmp/mtd` 报依赖/格式错误**：依赖的 libc/libubox 被 overlay 覆盖或权限不对。核对原厂库；不要用 `dd` 写 flash；

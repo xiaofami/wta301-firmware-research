@@ -114,7 +114,7 @@ python3 tools/firmware_inspect.py firmware/wta301e3tymesh3v1_2.0.2.bin --extract
 - 2.0.2 / 2.1.2：`facIp=192.168.2.1`；超时 105/110/185。
 
 - 三台实机 `oem.xml` 的 `prodId=0x30101151`，4 个官方包没有一个等于它。官方 Web 升级器（`dms`）会做
-  productId/PN/HwID 校验，所以这 4 个包在官方 Web 都会被拒。
+  productId/HwID/FwID 等校验，所以这 4 个包在官方 Web 都会被拒。
 - 1.0.18 相对 1.0.12 在 `oem.xml` 中只新增/改动了上表这些字段，`fullName/modelName/modelVer/domainName/oemId` 一致：
 
 ```text
@@ -299,14 +299,19 @@ WTA301 电信 1.1 升级到 1.0.18 后支持易展 2.0（搭配 AC 一体机）�
 
 ```text
 flashCheckRsaSign / rsaVerifySignByBase64EncodePublicKeyBlob
-Check product id failed. / Check pn failed. / Check firmware version error:%d
-Rsa sign check error. / Rsa sign check pass.
+HTTPD: RSA SIGN is error / Rsa sign check error. / Rsa sign check pass.
+Check product id failed. / Check firmware version error:%d
 checkHwID / firmware support my HwID
+checkFwID / getFwID / FwID return error / checkFwID return error   (1.0.18 dms 新增/更明确)
 ```
 
 - `conf/flash_sign_pk.pem` 为 148 字节的 Microsoft `PUBLICKEYBLOB`：类型 RSA1、bitlen=1024、pubexp=65537；
   私钥不在设备里。`conf/priv-key.pem` 是 512-bit 设备身份密钥，不是固件签名私钥。
-- 结论：官方 Web 升级和原厂 failsafe 都要求 TP RSA-1024 签名 + productId/PN/HwID 匹配。
+- **更正**：`dms` 中的 `Check pn failed.` 出现在 EasyMesh 加密报文（packet number / PN）上下文，并不是
+  OEM PN 校验；此前文档把它列进固件升级校验是不准确的。固件升级相关的是 RSA 签名 + productId +
+  `checkHwID`/`checkFwID`（HwID 为产线写入 `factory_info` 的数据，`MacTool` 字符串可见写入
+  `PIN/DevID/hwIDDes/FlashSign` 等）。
+- 结论：官方 Web 升级和原厂 failsafe 都要求 TP RSA-1024 签名 + productId/HwID/FwID 等匹配。
   **自编/官改包不可能从官方 Web 升级**；“免拆刷机”只能靠已 root 系统内的 mtd 或 TTL u-boot 写非活跃槽。
 
 ## 8. 兼容性结论
@@ -317,7 +322,7 @@ checkHwID / firmware support my HwID
 | 1.0.18 原样 kernel+rootfs → 非活跃槽 | 引导链可行（修正槽头后）；业务层待验证 | DTB 完全相同；FIT/分区/cmdline 相同；OEM/插件/NSS 固件不同 |
 | 1.0.10 / 2.0.2 / 2.1.2 原包 | 不可直接用于 scv1 | DTB 为 B 组；MP03.1 错配；MP02.1 有 GPIO/PHY 等差异 |
 | 2.0.x + 适配 DTB | 理论可行，未构建 | 需替换 `fdt@mp03.1` 并重算 FIT hash，验证模块兼容 |
-| 官方 Web 刷自编/官改包 | 不可能 | RSA-1024 + productId/PN/HwID |
+| 官方 Web 刷自编/官改包 | 不可能 | RSA-1024 + productId/HwID/FwID |
 
 数据来源：`firmware/` 的 4 个官方包拆包结果、1.0.12 备份、`tools/firmware_inspect.py` 输出、各包 rootfs 的
 `conf/oem.xml` 与 `etc/build_info.conf`。未验证项见 [`07-evidence-index.md`](07-evidence-index.md)。

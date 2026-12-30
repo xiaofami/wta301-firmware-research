@@ -23,7 +23,7 @@ ImmortalWrt 6.12 回移版缺 Wi-Fi/交换口 NSS offload（见 [`06-immortalwrt
 - **槽头校验**：一级校验几何 + `+0x90`（u-boot md5）+ `+0xa0`（payload md5），槽级无 RSA；
   不换 u-boot 只改 `+0xa0`，`+0x90` 用目标槽自己的值。
 - **启动选槽**：`boot_flag` 第 8 字节 01 低槽 / 02 高槽；校验失败自动回退另一槽。写非活跃槽再切 flag，保留活跃槽。
-- **官方 Web 升级**：RSA-1024 + productId/PN/HwID 校验；自编/官改包不能走官方 Web，只能 mtd 或 TTL。
+- **官方 Web 升级**：RSA-1024 + productId/HwID/FwID 校验；自编/官改包不能走官方 Web，只能 mtd 或 TTL。
 - **overlay**：rootfs `mtdblock6`；overlay mtd7（`ubi.mtd=7`）、config mtd3；rootfs 改后无需改 cmdline，
   清/留 overlay 会影响登录与配置。
 
