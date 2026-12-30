@@ -30,6 +30,64 @@
 本目录是社区/个人研究产物，**仅供本人名下 WTA301scv1 设备使用**。刷写有风险，
 按 [`../../docs/24-trial202-complete-guide.md`](../../docs/24-trial202-complete-guide.md) 逐项校验后再操作。
 
+## 如何生成适合你自己设备的镜像（5 步，PC 上执行）
+
+前提：你的设备是 WTA301scv1（A 组），已运行已验证的 1.0.18、能 SSH root，PC 有 Python 3。
+不要用别人的设备头/别人生成的镜像；以下生成的 `by-node/<你的设备>/...` 只留给自己。
+
+1. **确认自己设备当前槽位（只读）**：SSH 登录设备，执行
+
+   ```sh
+   uname -a                                   # 应为 Thu Jun 8 18:23:11 CST 2023（1.0.18）
+   head -c 8 /dev/mtd14 | hexdump -C          # 55 aa 42 46 00 00 00 01 或 ...02
+   cat /sys/class/mtd/mtd13/offset; echo     # flag=01 → 75497472；flag=02 → 8388608
+   dmesg | grep -iE 'ubifs.*(error|fail)|read-only'   # 应为空
+   grep ' /tmp/overlay ' /proc/mounts         # 应为 rw
+   ```
+
+   | 你的当前 flag | `/dev/mtd13` offset | 选哪枚模板 | `--slot` | 切槽后写的 flag |
+   |---|---|---|---|---|
+   | 01（低槽 1.0.18 活跃） | 75497472（0x4800000，高槽） | `op_single_high_2.0.2adapted.bin` | `high` | `bootflag_02.bin` |
+   | 02（高槽 1.0.18 活跃） | 8388608（0x800000，低槽） | `op_single_low_2.0.2adapted.bin` | `low` | `bootflag_01.bin` |
+
+2. **读取你自己设备的槽头模板（只读，不写 flash）**：
+
+   ```sh
+   # 设备上
+   dd if=/dev/mtd13 bs=131072 count=1 of=/tmp/mtd13_header_template.bin
+   # PC 上取回（scp/sftp/共享均可），确认大小 131072 字节、前 8 字节为 0000010055aa9dd1
+   # 下面示例用 flag=01 的设备（高槽模板）；flag=02 改成 op_single_low_... 与 --slot low
+   ```
+
+3. **在 PC 上按你的设备头重建镜像**（payload 不变，只套你的真实槽头并重算 `+0xa0`）：
+
+   ```bash
+   python3 tools/rebuild_slot_image.py \
+     --source firmware/wta301-2.0.2-adapted/op_single_high_2.0.2adapted.bin \
+     --template mtd13_header_template.bin \
+     --slot high \
+     --out by-node/<你的设备名>/op_single_high_2.0.2adapted.bin
+   ```
+
+   最后几行必须包含 `RESULT: PASS`，并会打印 `+0x90`、`+0xa0`、整文件 md5/sha256。
+   这一步的输出才是**适合你设备、可用于刷写的镜像**（与你设备的 `mtd13_header_template.bin` 匹配）。
+
+4. **（可选但推荐）独立再校验一次**：
+
+   ```bash
+   python3 tools/verify_slot_image.py \
+     --image by-node/<你的设备名>/op_single_high_2.0.2adapted.bin \
+     --template mtd13_header_template.bin --slot high
+   # 最后一行必须是 RESULT: PASS
+   ```
+
+5. **按 `docs/24` 第 5 节刷写**（flag=01 用高槽流程；flag=02 用第 6 节低槽变体）：
+   先 Stage A 备份 → 种子 overlay 与同值演练（Stage B/C）→ 只写 `/dev/mtd13` 并回读 md5
+   **等于你刚重建镜像的 md5** → 再写对应 `bootflag_0X.bin` → 900 秒内 `wta301-confirm.sh` →
+   验收 + 二次冷重启。任何一步不符就停，不写 flag。
+
+不要把 `mtd13_header_template.bin` 和 `by-node/...` 提交到公开仓库（它们带设备槽头尾部数据，也只适合你自己的设备）。
+
 ## 文件
 
 | 文件 | 槽位 | 大小 | MD5 | SHA-256 |
