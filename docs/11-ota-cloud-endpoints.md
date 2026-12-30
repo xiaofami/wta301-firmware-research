@@ -95,6 +95,10 @@
   当旧版本回退的错误，但**不要点安装**，否则官方升级流程会把设备换回 1.0.12（并可能覆盖当前 overlay 安排）。
 - 该 URL 来自设备自身已完成的在线更新检查缓存；没有触发下载/安装升级，没有做鉴权绕过。
 
+## 5. 更多 OEM 分支
+
+各 OEM 分支已知版本、公开网盘/论坛来源与 `download.tplinkcloud.com.cn/firmware/` 是否能列目录的核对见 [docs/16-oem-branch-firmware-sources.md](16-oem-branch-firmware-sources.md)。
+
 ## 4. 未做/风险声明
 
 - 未在设备上执行云升级检查、未触发任何 OTA/自动升级、未改动设备配置；

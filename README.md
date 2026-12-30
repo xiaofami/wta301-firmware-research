@@ -34,6 +34,7 @@
 | [`docs/13-no-teardown-risk-plan.md`](docs/13-no-teardown-risk-plan.md) | **无拆机风险接受版**：清理/隔离 overlay、干净种子、dropbear 保留、900s 看门狗自动回滚并恢复旧 overlay（残余风险：内核 panic 无 TTL 无法回滚） |
 | [`docs/14-no-teardown-agent-runbook.md`](docs/14-no-teardown-agent-runbook.md) | 给设备侧 agent 的无拆机执行清单（Stage 0-5、资产哈希、停止条件、结果上传路径） |
 | [`docs/15-no-teardown-field-report.md`](docs/15-no-teardown-field-report.md) | **2026-12-30 四台实机执行记录**：overlay 实际路径/配置卷修正、逐台结果、恢复出厂与 Web 功能说明、OTA 提示 1.0.12 的来源 |
+| [`docs/16-oem-branch-firmware-sources.md`](docs/16-oem-branch-firmware-sources.md) | WTA301 OEM 分支与固件公开来源索引：各分支版本/标签、CDN 可枚举性结论、公开帖子与待获取线索 |
 
 配套目录：
 
