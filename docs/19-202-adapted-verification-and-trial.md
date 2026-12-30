@@ -7,6 +7,9 @@
 payload(+0xa0) `a200478e20e8b04195a989a4e09a4a07`）。
 配套回滚镜像：1.0.12 原厂恢复槽（`build_slot_1012restore.py`，payload 与原厂一致
 `7f8499219e4133982c8975f7c9fdce41`），见 `docs/04` §11。
+可执行手册（给设备侧 agent 照着做）：[`20-trial202-agent-runbook.md`](20-trial202-agent-runbook.md)；
+试验包已上传私有 OpenList `/WTA301-build/stock-mod/trial202/`（含 `trial202-bundle-20261230.tar.gz`，
+sha256 `5e6ed6f4…`），细节见 §3。
 
 ## 1. 六个角度的验证结果
 

@@ -38,6 +38,7 @@
 | [`docs/17-1018-independent-verification.md`](docs/17-1018-independent-verification.md) | **1.0.18 实机结果独立复核**：官方内核版本串/槽镜像逐字节/模块/时间戳/OEM 交叉验证，排除“只改版本号” |
 | [`docs/18-cloud-channel-upgrade-mechanism.md`](docs/18-cloud-channel-upgrade-mechanism.md) | **云通道与在线升级机制深挖**：TP 云身份参数/SEF 长短连接/升级状态机 vs 电信 e-Link 通道；为何刷 1.0.18 后仍推 scv1 1.0.12 |
 | [`docs/19-202-adapted-verification-and-trial.md`](docs/19-202-adapted-verification-and-trial.md) | **2.0.2 适配版多角度验证与单台试验流程**：启动链/FIT/DTB/内核模块/rootfs/可复现性六维核对、剩余风险与回滚路径（离线完成、未上机） |
+| [`docs/20-trial202-agent-runbook.md`](docs/20-trial202-agent-runbook.md) | **2.0.2 适配版单台试验执行手册**（给设备侧 agent）：资产校验表、逐台槽位映射、Stage A–F 步骤、验收标准与回滚；试验包在 OpenList `/WTA301-build/stock-mod/trial202/` |
 | [`docs/manuals/`](docs/manuals/) | TP-Link WTA301 1.1 **官方使用手册** PDF（2021-05-26，2 页）及来源/校验值 |
 
 配套目录：
