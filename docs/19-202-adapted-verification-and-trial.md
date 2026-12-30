@@ -21,6 +21,13 @@ payload(+0xa0) `fd194b0c6e37df947d7d50f99a2398c8`；patched rootfs md5 `b50c42d0
 试验包已上传私有 OpenList `/WTA301-build/stock-mod/trial202/`（含 `trial202-bundle-20261230.tar.gz`，
 sha256 `08672ac8…`，2026-12-30 fix2 替换后），细节见 §3。
 
+> **2026-12-30 写入前复核修正（重要）**：四台设备刷完 1.0.18 后活跃/非活跃槽已互换，四台非活跃槽当前
+> u-boot md5 都是 `f56b29c93db4192e44c7f0fc462fca5c`；原 trial202 镜像头部 `+0x90=6a7785…` 与目标槽不匹配，
+> 已移入 OpenList 备份目录 `trial202-orig-6a77-20261230/`。修正版镜像、逐节点 `by-node/` 镜像、新校验值与
+> 写入前 `verify_slot_image.py` 预检步骤见 [`docs/21-trial202-header-fix.md`](21-trial202-header-fix.md)，
+> 手册已同步更新为 [`docs/20-trial202-agent-runbook.md`](20-trial202-agent-runbook.md)；原 fix2 高槽
+> `25f6c495…`/低槽 `a1015b21…` 哈希已作废，实机请用 docs/21 中的新哈希。
+
 ## 1. 六个角度的验证结果
 
 证据等级：**[实测]** = 本机对二进制/镜像实际计算比对；**[推断]** = 由前人实机结论推导。
@@ -94,7 +101,8 @@ mtd3 中的现有值可直接被 2.0.2 的 `dms` 读取（与 §4.5 的结论一
    确认 1.0.18 在种子 overlay 下 SSH/IP 正常、`confirmed` 不存在。
 3. **写非活跃槽并回读**：`mtd -f -e /dev/mtd13 write <适配镜像> /dev/mtd13`，
    回读前 `0x13C0000` 字节 md5 必须等于对应镜像全量 md5；不一致禁止切 flag。
-   （fix2 哈希：高槽 `25f6c4951e4d635f74b26f2d71a5f176`；低槽 `a1015b215e3f8a20ca1f179e491aa209`。）
+   （修正后哈希见 docs/21：s 高槽 `58a11ee90896c0c1bf5c68229e72d896`，r1 低槽 `e142b35c422eaf7f8185aa71b5652088`；
+   r2/master 使用各自 `by-node/<节点>/` 镜像；旧 fix2 的 `25f6c495…`/`a1015b21…` 已作废。）
 4. **切 flag、确认**：写新 flag（如 `s` 写 `bootflag_02.bin`）→ `sync; reboot` →
    浏览器/SSH 可达后在 **900 秒内**执行 `wta301-confirm.sh`（强烈建议同时挂串口日志留档）。
 5. **验收清单**（新增项在前）：`uname` 为 Dec 4 2024 构建；`/proc/device-tree/model`

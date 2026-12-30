@@ -29,7 +29,6 @@ EXPECTED_GEOM = {
     "high": {0x48: 0x04700000, 0x4C: 0x40000, 0x50: 0x04800000, 0x54: 0x20000,
              0x58: 0x04880000, 0x5C: 0x400000, 0x60: 0x04FC0000, 0x64: 0xC00000},
 }
-UBOOT_MD5_INACTIVE = "6a7785105b00d32ebf174f095ea51f32"
 
 
 def be32(data, off):
@@ -74,11 +73,13 @@ def main():
     if hdr[:8] != bytes.fromhex("0000010055aa9dd1"):
         return fail(f"unexpected tphdr magic {hdr[:8].hex()}")
     ub_md5 = hdr[0x90:0xA0].hex()
-    if ub_md5 != UBOOT_MD5_INACTIVE:
-        return fail(f"+0x90 = {ub_md5}, expected inactive-slot u-boot md5 {UBOOT_MD5_INACTIVE}")
-    if tpl[0x90:0xA0].hex() != ub_md5:
-        return fail("template +0x90 does not equal image +0x90")
-    print("u-boot md5 (+0x90): OK", ub_md5)
+    # The target slot's current u-boot md5 comes from the template (device /dev/mtd13).
+    # Do not hardcode 6a77...: after switching to the 1.0.18 slot, the inactive slot
+    # on all four devices uses the other u-boot (f56b29c9...).
+    tpl_md5 = tpl[0x90:0xA0].hex()
+    if tpl_md5 != ub_md5:
+        return fail(f"image +0x90 {ub_md5} != target-slot template +0x90 {tpl_md5}")
+    print("u-boot md5 (+0x90): OK", ub_md5, "(matches target slot template)")
     payload = md5(k + r).hex()
     if payload != hdr[0xA0:0xB0].hex():
         return fail(f"+0xa0 mismatch: header={hdr[0xA0:0xB0].hex()} calc={payload}")
