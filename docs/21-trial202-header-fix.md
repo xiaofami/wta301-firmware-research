@@ -59,3 +59,5 @@ python3 tools/rebuild_slot_image.py \
 前 `0xd0` 与 payload 与实机版一致，`0xd0..0x20000` 置 `0xFF`（不含各台设备旧数据）。
 MD5：high `43381becb2a6959e748e5e8dd33e1fdf`、low `79c8f102e7527d4dd93a2cbadee1d90e`
 （与实机逐台镜像整文件哈希不同，仅因 `0xd0..0x20000` 填充不同）。
+**公开模板不能直接刷**：先用上面的 `rebuild_slot_image.py` 按目标设备自己的 `/dev/mtd13` 头重建，
+重建输出与四台实机刷入镜像逐字节一致（s `58a11ee9…`、r2 `08405471…`、master `cf7fc6fa…`、r1 `e142b35c…`）。

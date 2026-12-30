@@ -59,7 +59,7 @@
 | 目录 | 内容 |
 |---|---|
 | [`firmware/`](firmware/) | 4 个用户提供的官方升级包 + **scv1 1.0.12 官方整包（OTA 取得，共 5 个官方包）** + 原始三台共有的 1.0.12 基线 + 校验值 |
-| [`firmware/wta301-2.0.2-adapted/`](firmware/wta301-2.0.2-adapted/) | **2.0.2 适配版通用脱敏单槽镜像**（高槽/低槽各一，20,709,376 B；前 `0xd0` 与 payload 同实机版，`0xd0..0x20000` 置 `0xFF`）；MD5/说明及刷前校验步骤见目录内 README |
+| [`firmware/wta301-2.0.2-adapted/`](firmware/wta301-2.0.2-adapted/) | **2.0.2 适配版通用脱敏模板**（高槽/低槽各一，20,709,376 B；前 `0xd0` 与 payload 同实机版，`0xd0..0x20000` 置 `0xFF`）。**不是四台实机的逐字节文件，不要直接刷**：刷前必须用 `tools/rebuild_slot_image.py` 按目标设备 `/dev/mtd13` 头重建（已验证重建输出与四台实机刷入镜像逐字节一致）并 `verify_slot_image.py` PASS；见目录内 README |
 | [`official-mod/`](official-mod/) | 官改构建脚本（`build_slot_202adapted.py`、`patch_rootfs202_radio_scheme.sh` 等精确算法）、`mtd` 工具、`bootflag` 文件；逐台成品镜像不在公开仓库 |
 | [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验，只比对前 `0xd0`）、**`rebuild_slot_image.py`**（按目标设备 mtd13 头重建槽镜像）、**`build_seed_overlay.py`**（从 overlay 备份生成干净种子 tar）、**`repair_overlay_ubi.sh`**（设备端重建损坏的 `ubi0_0`）、**`mac_elink_bootstrap.sh` + `elink_srv.py`**（macOS 本机 e-Link 引导取临时 shell，仅单播目标、自动恢复）、`prepare_overlay_1018.sh`（**实机适配版**：自动识别 `/tmp/overlay/root`、跳过 libubox 覆盖、含 900s 看门狗）、`post_trial_acceptance_202.sh`（2.0.2 验收采集）、`post_flash_acceptance.sh`（1.0.18 验收采集）、`recv_overlay_backup.py`（PC 端接收 overlay 备份）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符）、`fetch_branch_updates.py`（按分支从设备 cloud 配置提取下发 URL 下载归档，或用自己设备的 token 查询 SRV，token 不落盘；见 `docs/18` §10） |
 

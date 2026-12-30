@@ -1,5 +1,32 @@
 # WTA301scv1 2.0.2 适配版单槽镜像（2026-12-30，四台实机验证）
 
+> ## ⚠️ 不要直接刷本目录里的 `.bin`！
+>
+> 本目录是**脱敏通用模板**（`0xd0..0x20000` 的设备槽头尾部已置 `0xFF`），**不是**四台实机刷入的逐字节文件。
+> 四台实机刷入的是按各自 `/dev/mtd13` 前 `0x20000` 重建的镜像（只存私有备份，哈希见 `docs/21`）。
+>
+> **刷前必须在 PC 上做以下之一：**
+> 1. 用目标设备自己的槽头重建（推荐）：
+>
+>    ```bash
+>    # 设备上只读：dd if=/dev/mtd13 bs=131072 count=1 of=/tmp/mtd13_header_template.bin，拷回 PC
+>    python3 tools/rebuild_slot_image.py \
+>      --source firmware/wta301-2.0.2-adapted/op_single_high_2.0.2adapted.bin \
+>      --template mtd13_header_template.bin --slot high \
+>      --out by-node/<node>/op_single_high_2.0.2adapted.bin
+>    # 必须 RESULT: PASS；只刷这个重建后的文件
+>    ```
+>
+> 2. 或者至少先跑 `verify_slot_image.py --image <模板> --template <设备mtd13头> --slot high|low`，
+>    必须 `RESULT: PASS` 才能刷；`+0x90` 不一致就一定要用上面的 `rebuild_slot_image.py`。
+>
+> **已验证**：用本目录模板 + 各台实机 `/dev/mtd13` 前 `0x20000` 重建，输出与四台实际刷入的镜像
+> **逐字节完全相同**：s `58a11ee90896c0c1bf5c68229e72d896`、r2 `08405471abf656828a95f2dd999fd9ef`、
+> master `cf7fc6faaabb5962c7ca119b120d153a`、r1 `e142b35c422eaf7f8185aa71b5652088`。
+>
+> 如果你的设备非活跃槽 u-boot 不是 `f56b29c9…`（比如还停在 1.0.12 的旧槽），直接刷本模板会被一级 u-boot
+> 判槽失败并自动回退到原槽（不会变砖，但进不了 2.0.2）；请务必先重建/校验再刷。
+
 本目录是社区/个人研究产物，**仅供本人名下 WTA301scv1 设备使用**。刷写有风险，
 按 [`../../docs/24-trial202-complete-guide.md`](../../docs/24-trial202-complete-guide.md) 逐项校验后再操作。
 

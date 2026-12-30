@@ -188,10 +188,16 @@ python3 tools/rebuild_slot_image.py \
 - 校验只比较前 `0xd0` 字节（一级 u-boot 也只读这些；`0xd0..0x20000` 的设备字节会随时间/读取变化，不作严格比较）。
 
 四台实机版哈希（含各自设备的 `0x20000` 头）见 `docs/21`：s `58a11ee9…`、r1 低槽 `e142b35c…`、
-r2 `08405471…`、master `cf7fc6fa…`。公开仓库的 `firmware/wta301-2.0.2-adapted/` 是**通用脱敏版**：
+r2 `08405471…`、master `cf7fc6fa…`。公开仓库的 `firmware/wta301-2.0.2-adapted/` 是**通用脱敏模板，不能直接刷**：
 前 `0xd0` 与 payload 和实机版逐字节一致，`0xd0..0x20000` 置 `0xFF`（不包含设备字节），
 MD5 为 high `43381becb2a6959e748e5e8dd33e1fdf`、low `79c8f102e7527d4dd93a2cbadee1d90e`，
 两者均 `verify_slot_image.py` PASS。
+
+**已验证**：拿公开模板 + 四台实机各自的 `/dev/mtd13` 前 `0x20000`（可从实机镜像取头复现）跑
+`rebuild_slot_image.py`，输出与四台实际刷入的镜像逐字节相同（md5 即上表四个）。因此操作时**一律先用目标设备
+自己的 mtd13 头重建，只刷重建后的 `by-node/<node>/...bin`**；若不想重建，也必须先 `verify_slot_image.py`
+`PASS` 才允许写（`+0x90` 不一致时直接刷会被一级 u-boot 判槽失败自动回退——不变砖但进不了 2.0.2）。
+公开目录里的 `.bin` 仅作为重建源的模板，不是可直接写入的最终镜像。
 
 ---
 
