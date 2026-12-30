@@ -198,7 +198,45 @@ factory_info / 云绑定 = scv1 的 fwId/hwId/deviceToken  ← 身份层，没�
   `cloud_reply/upgrade_info` 与 `cloud_status/router_request/check_fw_ver` 的 `action_status/err_code`，
   即可知道云端当前下发了什么、检查动作成没成（不含任何 token 输出）。
 
-## 10. 仍未确认的细节
+## 10. 在 PC 上按分支收集最新包：脚本与边界（`tools/fetch_branch_updates.py`）
+
+本仓库新增 `tools/fetch_branch_updates.py`（2026-12-30 本机实测通过），走两条合法路径：
+
+1. **`collect`（默认路径）**：从各分支真实设备导出的 `cloud_config.json`（含
+   `cloud_reply.upgrade_info`）中提取 `download_url`，下载到归档目录并拆包核对
+   （device/prodId/BUILD_DATE/DTB 组，md5 去重，输出 `report.json`）。
+2. **`query`（可选）**：用自己某台设备的 `bind_token`（运行态
+   `/tmp/etc/config/cloud_status.json` 的 `cloud_status.cloud_client.bind_token.token`，
+   64 字符带过期时间，只能自备、内存内使用、日志脱敏）在 PC 上请求 SRV 的
+   `device/v1/<action>`；默认 dry-run 只打印脱敏 URL。
+
+实测记录（本机）：用 scv1 的下发 URL 跑 `collect`，下载 17,302,016 B，
+md5 `8427feedd77c3b481c0a46fc8d1cbbab` 与仓库官方包一致，拆包读出
+`WTA301scv1` / prodId `0x30101151` / BUILD `231228` / A 组 DTB。
+
+**边界（脚本能力上限）**：云端按 token 的登记通道下发，所以
+“每个分支的最新包”仍需要该分支的一台真实绑定设备产生下发记录（或授权使用其 token）。
+没有 v1/B 组设备的 token，就问不到 v1/B 组的最新——这是服务端鉴权决定的，
+脚本不能也不应绕过它（不枚举 CDN、不猜 token、不伪造身份参数）。
+已有公开/用户提供的各分支包仍是现阶段最可靠的来源（见 `docs/16`）。
+
+## 11. 能否把本机身份改成别的 OEM 分支（“真正改变分支”）？
+
+结论：**不能安全地真改；能改的只是本地文本（已经是 v1 文本了），那是假分支。**
+
+- 云通道的决定项是服务端登记：`deviceToken` 绑定着 SN 的登记型号，
+  `fwId/hwId` 又来自产线 `factory_info`。本地改 `oem.xml`/`build_info.conf`
+  不改变这三项，云仍按下发通道应答（第 3 节）——我们已经用实机证明了这一点。
+- 真改需要同时处理三层，缺一不可且都不可逆/高风险：
+  1. `factory_info`（mtd1）里的 HwID/fwId/PN/证书结构（头部 magic 有校验，
+     格式未完全逆向；写错可能激活失败、进 failsafe）；
+  2. 云端 token 注销并按新分支重新注册——服务器按 SN 登记，本地无法单方面改登记；
+  3. 电信 e-Link 面（按 MAC/地区授权）同步变更。
+- 借用另一台 v1 设备的身份（克隆 SN/token）属冒用他人设备凭据、且双机同身份会互相干扰，明确不做。
+- 因此本仓库的明确立场：**保持 scv1 身份、跑 v1 系统、不点在线升级**；
+  需要别的分支固件时，用第 10 节脚本按分支真实下发记录收集、或使用公开渠道来源。
+
+## 12. 仍未确认的细节
 
 1. SEF(60443) 私有协议的消息帧格式与消息类型全表（仅见 `CONFIG_UPLOAD` 等零星字符串）。
 2. `fw_update_type` 各取值的确切语义，以及自动升级在什么条件下会直接安装（本次四台均未触发安装，

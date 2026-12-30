@@ -45,7 +45,7 @@
 |---|---|
 | [`firmware/`](firmware/) | 4 个用户提供的官方升级包 + **scv1 1.0.12 官方整包（OTA 取得，共 5 个官方包）** + 原始三台共有的 1.0.12 基线 + 校验值 |
 | [`official-mod/`](official-mod/) | 官改构建脚本、`mtd` 工具、`bootflag` 文件；成品镜像不在公开仓库 |
-| [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符）、`prepare_overlay_1018.sh`（**实机适配版**：自动识别 `/tmp/overlay/root`、跳过 libubox 覆盖、含 900s 看门狗）、`post_flash_acceptance.sh`（1.0.18 验收采集）、`recv_overlay_backup.py`（PC 端接收 overlay 备份） |
+| [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符）、`prepare_overlay_1018.sh`（**实机适配版**：自动识别 `/tmp/overlay/root`、跳过 libubox 覆盖、含 900s 看门狗）、`post_flash_acceptance.sh`（1.0.18 验收采集）、`recv_overlay_backup.py`（PC 端接收 overlay 备份）、`fetch_branch_updates.py`（按分支从设备 cloud 配置提取下发 URL 下载归档，或用自己设备的 token 查询 SRV，token 不落盘；见 `docs/18` §10） |
 
 ---
 
