@@ -9,9 +9,9 @@
 > 仓库名已于 2026-12-30 从 `wta301-immortalwrt-nss` 更名为 **`wta301-firmware-research`**
 > （旧链接由 GitHub 自动跳转）。旧名是历史遗留，当前内容与原 ImmortalWrt 编译项目无关。
 
-本档案所有逆向、构建与官改均为离线研究，**没有把任何自编/官改镜像写入过实机**。
-三台设备逐台唯一的 `factory_info`、`art`、`rootfs_data`、完整 MAC/SN、登录口令及含测试口令的官改成品
-均未上传到本仓库（原因见 [`docs/05-stock-backups.md`](docs/05-stock-backups.md)）。
+2026-12-25 之前的逆向、构建与官改研究为离线研究；**2026-12-30 已按无拆机方案对四台 WTA301scv1 完成 1.0.18 实机写入、确认与二次冷重启验收**（`r1`、`r2`、新节点 `s`、`master` 全部运行 1.0.18，SSH/root、NSS/ECM、Wi-Fi 与 Mesh 控制面正常），完整记录见 [`docs/15-no-teardown-field-report.md`](docs/15-no-teardown-field-report.md)。`docs/01`–`14` 中“未上机 / 未执行”的描述是当时离线阶段的历史状态，实机结果以 `docs/15` 为准。
+
+四台设备逐台唯一的 `factory_info`、`art`、`rootfs_data`、完整 MAC/SN、登录口令、shadow 哈希、overlay 备份和原始日志均未上传到本仓库（原因见 [`docs/05-stock-backups.md`](docs/05-stock-backups.md)）。
 
 ---
 
@@ -33,24 +33,26 @@
 | [`docs/12-safe-ttl-flash-plan.md`](docs/12-safe-ttl-flash-plan.md) | **安全强刷方案**：TTL 进原厂 U-Boot → TFTP → 只写非活跃槽 → 回读 CRC32 → 切 flag；含预检与最坏情况 TTL 回退 |
 | [`docs/13-no-teardown-risk-plan.md`](docs/13-no-teardown-risk-plan.md) | **无拆机风险接受版**：清理/隔离 overlay、干净种子、dropbear 保留、900s 看门狗自动回滚并恢复旧 overlay（残余风险：内核 panic 无 TTL 无法回滚） |
 | [`docs/14-no-teardown-agent-runbook.md`](docs/14-no-teardown-agent-runbook.md) | 给设备侧 agent 的无拆机执行清单（Stage 0-5、资产哈希、停止条件、结果上传路径） |
+| [`docs/15-no-teardown-field-report.md`](docs/15-no-teardown-field-report.md) | **2026-12-30 四台实机执行记录**：overlay 实际路径/配置卷修正、逐台结果、恢复出厂与 Web 功能说明、OTA 提示 1.0.12 的来源 |
 
 配套目录：
 
 | 目录 | 内容 |
 |---|---|
-| [`firmware/`](firmware/) | 4 个用户提供的官方升级包 + 三台共有的 1.0.12 scv1 基线 + 校验值 |
+| [`firmware/`](firmware/) | 4 个用户提供的官方升级包 + **scv1 1.0.12 官方整包（OTA 取得）** + 三台共有的 1.0.12 基线 + 校验值 |
 | [`official-mod/`](official-mod/) | 官改构建脚本、`mtd` 工具、`bootflag` 文件；成品镜像不在公开仓库 |
-| [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符）、`prepare_overlay_1018.sh`（1.0.18 无拆机版 overlay 清理/种子/看门狗） |
+| [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符）、`prepare_overlay_1018.sh`（**实机适配版**：自动识别 `/tmp/overlay/root`、跳过 libubox 覆盖、含 900s 看门狗）、`post_flash_acceptance.sh`（1.0.18 验收采集）、`recv_overlay_backup.py`（PC 端接收 overlay 备份） |
 
 ---
 
 ## 原厂固件一览
 
-`firmware/` 中的 4 个官方 `.bin` 都是 `55 AA 4C 5E` 易展工厂容器（17,302,016 B），**不能整包写入 Flash**。
+`firmware/` 中的官方 `.bin`（5 个，含新取得的 scv1 1.0.12）都是 `55 AA 4C 5E` 易展工厂容器（17,302,016 B），**不能整包写入 Flash**。
 
 | 文件 | 版本 | 结论 |
 |---|---|---|
-| `WTA301_telecom_v1.1_1.0.18.bin` | 1.0.18 / 230608 | A 组；实验候选 |
+| `WTA301_scv1_1.0.12_official.bin` | 1.0.12 / 231228（2024-01-17） | **scv1 官方整包**；在线更新对 1.0.18 提示的版本；A 组 |
+| `WTA301_telecom_v1.1_1.0.18.bin` | 1.0.18 / 230608 | A 组；四台实机已刷入验证 |
 | `wta301e3tyv1_1.0.10.bin` | 1.0.10 / 240415 | B 组；不通用 |
 | `wta301e3tymesh3v1_2.0.2.bin` | 2.0.2 / 241204 | B 组；需适配 DTB |
 | `wta301shv1_2.1.2_xiaoyi.bin` | 2.1.2 / 241204 | B 组；不通用 |
@@ -96,9 +98,7 @@ BootROM
 之前误用 master 活跃高槽 `mtd8` 头（`+0x90=f56b29c9…`）构建 r1 高槽镜像，会被一级 u-boot 判 image_2 失败并自动回退原
 1.0.12（不会变砖，也进不了 1.0.18）；现已按 r1 自己的 `mtd13` 头重建。详见 [`docs/03-boot-chain.md`](docs/03-boot-chain.md)。
 
-**1.0.18 能否启动**：修正后的槽镜像在引导链层面应能通过校验、进入 1.0.18 内核并挂载 1.0.18 rootfs；
-但 1.0.18 是另一 OEM 分支、旧 overlay 兼容与无线/Mesh/NSS 行为未上机验证。一级 u-boot 只在槽头/u-boot/payload
-校验失败时自动回退；校验通过后的内核 panic、挂载失败、网络不通不会自动回退，无 TTL 时存在失联风险。
+**1.0.18 实机结果**：2026-12-30 已按 `docs/15` 的无拆机流程在四台 WTA301scv1 上全部刷入 1.0.18 并二次冷重启验证，NSS/ECM、2.4G/5G、SSH/root 与 Mesh 控制面正常。一级 u-boot 只在槽头/u-boot/payload 校验失败时自动回退；校验通过后的内核 panic、挂载失败、网络不通不会自动回退，无 TTL 时仍有失联风险（残余风险见 docs/13、docs/15）。
 
 ---
 
@@ -115,7 +115,7 @@ BootROM
   只改槽头 `+0xa0`；不写 u-boot、不碰活跃槽与 mtd0/1/2/14（切槽前）。
 - 1.0.18 加 dropbear 重压缩后 12,685,312 B 超过 12 MiB 槽上限，只能用原样官方 rootfs（12,210,652 B）。
 - 无 TTL 方案：root 系统内用 LEDE 17.01.7 armel `mtd` 工具写 `/dev/mtd13`（非活跃聚合区），回读 md5 后再写
-  `/dev/mtd14` 切 `boot_flag`；工具仅做了离线依赖/符号检查，未在真机运行。未执行任何刷写。
+  `/dev/mtd14` 切 `boot_flag`；历史离线阶段仅做依赖/符号检查（2026-12-30 已按无 TTL 流程在四台实机完成写入与验收，见 `docs/15`）。
 
 ---
 

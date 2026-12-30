@@ -4,3 +4,4 @@
 80f16358051c8262f494d8b1168dfd346432085f32d421e4b3e4507e6909d373  firmware/wta301e3tymesh3v1_2.0.2.bin
 93e2124da51ce9fb71778e3b56c1fcdec03b81c6e9f841b8d54968bcfab49b4c  firmware/wta301e3tyv1_1.0.10.bin
 e6795a6a6cc6d2e9d7052d7a6e6fd9addc76f25b1ee41d9aafd58c4d8bf6bd85  firmware/wta301shv1_2.1.2_xiaoyi.bin
+afb88316e201318488c92d79b2f5fecec637d857e605a836fe6cfcb8f81d2356  firmware/WTA301_scv1_1.0.12_official.bin

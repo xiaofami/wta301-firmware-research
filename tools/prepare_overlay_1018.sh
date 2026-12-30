@@ -11,7 +11,9 @@
 #
 # Usage:
 #   sh /tmp/prepare_overlay_1018.sh           # dry-run checks + inventory
-#   sh /tmp/prepare_overlay_1018.sh --apply   # modify /overlay (backup + clean + seed)
+#   sh /tmp/prepare_overlay_1018.sh --apply   # modify actual overlay upperdir (backup + clean + seed)
+# ADAPTED for stock scv1: auto-detect overlayfs upperdir in /proc/mounts
+# (actual: /tmp/overlay/root; /overlay is empty). 1.0.18 uses the same /tmp/overlay/root.
 #
 # What --apply does:
 #   1. reads /dev/mtd14 boot_flag (01 => old=01/new=02; 02 => old=02/new=01)
@@ -42,7 +44,12 @@ set -u
 APPLY=0
 [ "${1:-}" = "--apply" ] && APPLY=1
 
-OV=${WTA301_OV:-/overlay}
+if [ -n "${WTA301_OV:-}" ]; then
+	OV=$WTA301_OV
+else
+	OV=$(awk '/overlay/ && /upperdir=/{sub(/^.*upperdir=/,""); sub(/,.*/,""); print; exit}' /proc/mounts)
+	[ -n "$OV" ] || OV=/tmp/overlay/root
+fi
 BFLAG_DEV=${WTA301_BOOTFLAG_DEV:-/dev/mtd14}
 TRIAL_TIMEOUT=${WTA301_TRIAL_TIMEOUT:-900}
 
@@ -145,6 +152,9 @@ for bin in "$DROPBEAR" /tmp/mtd; do
 		for lib in $(awk '{for(i=1;i<=NF;i++) if ($i ~ /^\//) print $i}' /tmp/wta301-ldd.txt | sort -u); do
 			case "$lib" in
 				/lib/ld-musl*|/lib/libc.so*|/lib/libgcc_s.so*) continue ;;
+				# 1.0.18 rootfs already ships its own compatible libubox (exports md5_*);
+				# do not shadow it with the 1.0.12 copy in the shared overlay.
+				*/libubox.so*) continue ;;
 			esac
 			[ -e "$lib" ] || continue
 			mkdir -p "$STAGE$(dirname "$lib")"
@@ -252,7 +262,7 @@ cat > "$OV/usr/local/sbin/wta301-restore-old.sh" <<'EOF'
 #!/bin/sh
 # Move current (clean/seed) overlay entries aside and copy the old 1.0.12
 # overlay backup back. Backup itself stays under /wta301-1012-backup.
-OV=/overlay
+OV=/tmp/overlay/root
 [ -f /etc/wta301-trial/config ] && . /etc/wta301-trial/config
 TB=${BACKUP_TS:-}
 [ -n "$TB" ] || TB=$(ls -1 "$OV/wta301-1012-backup" 2>/dev/null | tail -n 1)

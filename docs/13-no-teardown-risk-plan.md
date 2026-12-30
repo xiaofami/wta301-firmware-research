@@ -1,5 +1,7 @@
 # 13 无拆机风险接受版：1.0.18 强刷 + overlay 清理 + 看门狗自动回滚
 
+> **实机复核更正（2026-12-30，见 [docs/15](15-no-teardown-field-report.md)）**：stock scv1 的实际 overlay upperdir 是 `/tmp/overlay/root` 而不是 `/overlay`；stock scv1 **没有** `/etc/config/network`，LAN 配置在共享 UBI 配置卷（mtd3）。`tools/prepare_overlay_1018.sh` 已更新为自动识别 upperdir 并跳过 libubox 覆盖。下文 `/overlay`、`/etc/config` 等表述是原离线方案假设，实际执行以 docs/15 和更新后的脚本为准。
+
 > 适用：不想拆机 / 没有 TTL / 仍想试 1.0.18 的三台 `WTA301scv1`（已 root，已全分区备份）。
 > **这不是有 TTL 保证的方案**：无 TTL 时，若新槽校验通过但内核 panic / 卡在 init 之前，只能靠 NAND 编程器；
 > 本方案用「只写非活跃槽 + 回读 md5 + 用户态看门狗 + 自动恢复旧 overlay + 改回旧 flag」把能覆盖的风险都覆盖，
