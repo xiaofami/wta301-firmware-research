@@ -100,9 +100,11 @@ md5sum /tmp/bk/*
 head -c 8 /dev/mtd14 | hexdump -C          # 必须与第 2 节当前 flag 一致
 dd if=/dev/mtd13 bs=131072 count=1 of=/tmp/mtd13_header_template.bin 2>/dev/null
 md5sum /tmp/mtd13_header_template.bin      # 与第 2 节节点对应
-python3 /tmp/verify_slot_image.py --image /tmp/slot.bin \
-    --template /tmp/mtd13_header_template.bin --slot high      # s/r2/master；r1 用 --slot low
+# 注意：WTA301 原厂 rootfs 没有 python3，不能在设备上直接跑 verify_slot_image.py。
+# 把 /tmp/mtd13_header_template.bin 和镜像拉回 PC，在 PC 上执行：
+# python3 verify_slot_image.py --image slot.bin --template mtd13_header_template.bin --slot high
 # 必须输出 RESULT: PASS：头几何、+0x90=目标槽实际 u-boot md5、+0xa0=payload md5 全部匹配
+# （第一级 u-boot 只读取头部前 0xd0 字节；工具也只比对前 0xd0 字节）
 ```
 
 ### Stage C 准备种子 overlay 并演练（同 docs/15 §3.2–3.4）

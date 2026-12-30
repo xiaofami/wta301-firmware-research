@@ -36,7 +36,8 @@
 - 修正后的 2.0.2 镜像 FIT 三 FDT 为 A 组 scv1；rootfs `bytes_used=0xbce229`；`lib/read_caldata_to_fs.sh`
   含 `radioScheme=IPQ5018,qcn6122` 默认补丁。
 
-写入前必须用 `verify_slot_image.py`（已改为对照目标槽真实头部，不再硬编码 `6a77…`）：
-先 `dd if=/dev/mtd13 bs=131072 count=1 of=/tmp/mtd13_header_template.bin`，再对所选镜像跑
-`python3 /tmp/verify_slot_image.py --image /tmp/slot.bin --template /tmp/mtd13_header_template.bin --slot high|low`，
+写入前必须用 `verify_slot_image.py`（已改为对照目标槽真实头部，不再硬编码 `6a77…`，且只比对一级 u-boot
+实际读取的前 0xd0 字节）：先在设备上 `dd if=/dev/mtd13 bs=131072 count=1 of=/tmp/mtd13_header_template.bin`，
+把头部文件和所选镜像拉回 PC（WTA301 原厂 rootfs 没有 python3，不能在设备上跑），再在 PC 上执行
+`python3 verify_slot_image.py --image slot.bin --template mtd13_header_template.bin --slot high|low`，
 输出 `RESULT: PASS` 才允许写入。

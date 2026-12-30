@@ -58,13 +58,15 @@ def main():
     if len(img) != 0x13C0000:
         return fail(f"image size {len(img)} != 0x13C0000")
     hdr, k, r = img[:0x20000], img[0x80000:0x480000], img[0x7C0000:0x13C0000]
-    diffs = [i for i in range(0x20000) if hdr[i] != tpl[i]]
+    # First-stage u-boot reads only the first 0xd0 bytes (docs/03 §2.3); bytes
+    # beyond 0xd0 are unused/stale on the device and can vary between reads.
+    diffs = [i for i in range(0xd0) if hdr[i] != tpl[i]]
     if not diffs:
-        print("note: header is identical to template (payload md5 may be unchanged)")
+        print("note: first 0xd0 header bytes identical to template (payload md5 may be unchanged)")
     elif not all(0xA0 <= i < 0xB0 for i in diffs):
         bad = [hex(i) for i in diffs if not (0xA0 <= i < 0xB0)]
-        return fail(f"header differs from target template outside +0xa0..+0xaf: {bad[:8]}")
-    print("template check: only +0xa0..+0xaf changed (or identical):", len(diffs), "bytes")
+        return fail(f"first 0xd0 header differs from target template outside +0xa0..+0xaf: {bad[:8]}")
+    print("template check (first 0xd0 bytes): only +0xa0..+0xaf changed (or identical):", len(diffs), "bytes")
     geom = {o: be32(hdr, o) for o in (0x48, 0x4C, 0x50, 0x54, 0x58, 0x5C, 0x60, 0x64)}
     for o, want in EXPECTED_GEOM[args.slot].items():
         if geom[o] != want:
