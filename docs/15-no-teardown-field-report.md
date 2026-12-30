@@ -304,3 +304,9 @@ r1/r2/s/master 的 overlay tar 备份在私有 OpenList：
 
 资产 md5/sha256 均在 `docs/07-evidence-index.md`、`official-mod/README.md`、`firmware/MD5SUMS.txt`、
 `firmware/SHA256SUMS.txt` 中记录；本项目只用于本人设备研究，刷机风险自负。
+
+> 补充（2026-12-30 晚）：1.0.12 起步的用户可以不用研究环境里的硬编码脚本，直接用
+> `tools/firmware_inspect.py firmware/WTA301_telecom_v1.1_1.0.18.bin --extract /tmp/fw1018` 拆出
+> `kernel.fit`/`rootfs.squashfs`，再用 `tools/rebuild_slot_image.py --kernel-fit ... --rootfs ... --template <本机/dev/mtd13前0x20000> --slot high|low`
+> 生成本机专属 1.0.18 单槽镜像（会自动沿用你设备槽头的 +0x90，输出 RESULT: PASS 才可刷）。
+> 升到 1.0.18 并验收后，再按 [docs/24 §4.4 和 §5/§6](24-trial202-complete-guide.md) 生成并刷 2.0.2。

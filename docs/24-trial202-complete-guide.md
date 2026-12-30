@@ -42,7 +42,7 @@
 | `official-mod/scripts/patch_rootfs202_radio_scheme.sh` | PC（Linux 工具链） | 给 2.0.2 rootfs 打 radioScheme 补丁并重打包 |
 | `official-mod/scripts/build_slot_202adapted.py` | PC | 换 FIT 内 3 个 FDT、重算 FIT hash、拼出高低槽镜像 |
 | `tools/verify_slot_image.py` | PC | 按一级 u-boot 规则校验单槽镜像（模板=设备 mtd13 头部） |
-| `tools/rebuild_slot_image.py` | PC | 保持 payload 不变，按目标设备当前 mtd13 头部重建槽镜像 |
+| `tools/rebuild_slot_image.py` | PC | 按目标设备当前 mtd13 头部重建槽镜像；两种输入：`--source` 现有单槽镜像复用 payload，或 `--kernel-fit` + `--rootfs` 原始拆包件（用于从官方 1.0.18 包生成 1.0.18 镜像或自定义 rootfs） |
 | `tools/build_seed_overlay.py` | PC | 从节点 overlay 备份 tar 生成干净种子 overlay tar |
 | `tools/repair_overlay_ubi.sh` | 设备（2.0.2 临时 shell） | 重建损坏的 `ubi0_0` 并写入种子 overlay |
 | `tools/prepare_overlay_1018.sh` | 设备（1.0.18） | 备份/隔离旧 overlay、种入 dropbear 与 900s 看门狗（dry-run / `--apply`） |
@@ -199,11 +199,65 @@ MD5 为 high `43381becb2a6959e748e5e8dd33e1fdf`、low `79c8f102e7527d4dd93a2cbad
 `PASS` 才允许写（`+0x90` 不一致时直接刷会被一级 u-boot 判槽失败自动回退——不变砖但进不了 2.0.2）。
 公开目录里的 `.bin` 仅作为重建源的模板，不是可直接写入的最终镜像。
 
+### 4.4 还停留在 1.0.12 的设备：先升 1.0.18，再升 2.0.2
+
+本文四台实测的 2.0.2 路径起点都是**已刷 1.0.18** 的设备。**1.0.12 设备不要直接刷 2.0.2 模板/镜像**
+（种子 overlay 的 dropbear/依赖是在 1.0.18 系统上验证的，1.0.12→2.0.2 直刷未经实机验证）。请走已验证的两步：
+
+**第 1 步：1.0.12 → 1.0.18（四台实测，步骤见 [`docs/15`](15-no-teardown-field-report.md) §3）**
+
+1. 设备上只读预检：`cat /proc/mtd`、`head -c 8 /dev/mtd14 | hexdump -C`（通常 `flag=01`，低槽 1.0.12 活跃）、
+   `cat /sys/class/mtd/mtd13/offset`（flag=01 时是 0x4800000 高槽；若是 flag=02 则非活跃槽是低槽）；
+   `dmesg | grep -iE 'ubifs.*(error|fail)|read-only'` 应为空。
+2. 在设备上读当前非活跃槽头并拷回 PC：
+
+   ```sh
+   dd if=/dev/mtd13 bs=131072 count=1 of=/tmp/mtd13_header_template.bin
+   ```
+
+   1.0.12 设备的槽头 `+0x90` 通常是 `6a7785105b00d32ebf174f095ea51f32`（2023-02 旧 u-boot），
+   **不需要也不应该替换它**；`rebuild_slot_image.py` 会原样保留你模板的 `+0x90`。
+3. 拆官方 1.0.18 包（仓库已有 `firmware/WTA301_telecom_v1.1_1.0.18.bin`）并用你自己的槽头拼出 1.0.18 单槽镜像：
+
+   ```bash
+   python3 tools/firmware_inspect.py firmware/WTA301_telecom_v1.1_1.0.18.bin --extract /tmp/fw1018
+   # 目标槽：flag=01（低槽活跃）→ --slot high（高槽非活跃）；flag=02 → --slot low
+   python3 tools/rebuild_slot_image.py \
+     --kernel-fit /tmp/fw1018/kernel.fit \
+     --rootfs /tmp/fw1018/rootfs.squashfs \
+     --template mtd13_header_template.bin --slot high \
+     --out by-node/<设备名>/op_single_high_1.0.18.bin
+   # 必须输出 RESULT: PASS；记下打印的 md5
+   ```
+
+   （1.0.18 官方 rootfs 自身带 `radioScheme`，无需额外补丁；若 1.0.12 设备是高槽活跃 flag=02，改为 `--slot low`，
+   切槽时写 `bootflag_01.bin`。）
+4. 按 `docs/15` §3 完整执行：把 `official-mod/tools/mtd`、`bootflag_01.bin`、`bootflag_02.bin`、
+   `tools/prepare_overlay_1018.sh`（1.0.18 流程的验收用 `tools/post_flash_acceptance.sh`）与刚生成的 1.0.18
+   镜像上传到 `/tmp`（一次一个 20 MB 镜像）→ `sh /tmp/prepare_overlay_1018.sh` dry-run → `--apply` →
+   把 `/tmp/overlay_backup_*.tar.gz` 传回 PC 保存 → 同值 flag 演练重启（写当前 flag 对应的 bootflag，重启后
+   1.0.12… 注意此时仍是 1.0.12，验证 IP/SSH 正常、`confirmed` 不存在）→ 只写 `/dev/mtd13` 并回读 md5 等于
+   第 3 步生成的 1.0.18 镜像 md5 → 写新 flag（高槽写 `bootflag_02.bin`，低槽写 `bootflag_01.bin`）→
+   等 SSH 恢复后 900 秒内执行 `/usr/local/sbin/wta301-confirm.sh` → 按 `docs/17` 验收（`BUILD_DATE=230608`、
+   内核 `Thu Jun 8 18:23:11 CST 2023`、flag 新槽、caldata/NSS/Wi-Fi/Mesh）→ 二次冷重启复验。
+5. `docs/15` §3 里列出的 1.0.18 镜像哈希是当时四台各自的逐台文件；**你自己的设备用第 3 步生成的镜像，
+   以该步打印的 md5 为准**（回读必须与它一致）。
+
+**第 2 步：1.0.18 → 2.0.2 适配版**
+
+完成 1.0.18 验收后，重新执行 §4.3（重新读一次 `/dev/mtd13` 头——此时非活跃槽 u-boot 已换成
+`f56b29c9…`，必须取新头重建 `op_single_high/low_2.0.2adapted.bin`），再按 §5（flag=01 高槽流程，原 s/r2/master）
+或 §6（flag=02 低槽变体，原 r1）刷 2.0.2 并验收。
+
+> 不要跳过 1.0.18：1.0.12 没有经过本仓库验证的 2.0.2 种子 overlay 路径；任何“1.0.12 直接写 2.0.2 槽”的做法
+> 都属于未验证操作，后果自负。
+
 ---
 
 ## 5. 标准单台刷写流程（高槽目标；原 flag=01 的 s/r2/master 用此流程）
 
-约定：`NODE_IP` 为设备 IP，`PC_IP` 为 Mac/PC 的局域网 IP，`<root密码>` 为设备 root 口令（不入库）。
+约定：`NODE_IP` 为设备 IP，`PC_IP` 为 Mac/PC 的局域网 IP，`<root密码>` 为设备 root 口令（不入库）；
+**起点是已运行 1.0.18 的设备**（还在 1.0.12 请先按 §4.4 升级到 1.0.18）。
 设备 SSH 用 root + 口令；所有命令除特别说明外**先确认只读或按提示执行**。
 
 ### Stage A：只读全量备份（先备份、再谈写）
