@@ -7,9 +7,12 @@ kernel FIT with the A-group FDTs from 1.0.18, recomputes every FIT hash node
 byte-identical, then wraps kernel+rootfs into high/low slot images reusing the
 target slot's own header template (only +0xa0 payload md5 is recomputed).
 
-Requires: pip install pyfdt
+Requires: pip install pyfdt; rootfs202 must be the PATCHED rootfs produced by
+          official-mod/scripts/patch_rootfs202_radio_scheme.sh (official 2.0.2
+          rootfs + radioScheme default fix), padded to 12 MiB with 0xFF.
 Inputs (defaults point at this research host's unpack dirs):
-  /tmp/opencode/wta301-1018/unpacked-2.0.2/{kernel.fit,rootfs.squashfs}
+  /tmp/opencode/wta301-1018/unpacked-2.0.2/kernel.fit
+  /tmp/opencode/rootfs202_patched.squashfs        (patched; see above)
   /tmp/opencode/wta301-1018/unpacked-1.0.18/kernel.fit
   /tmp/opencode/stockmod-check/op_single_{high,low}_1.0.18_*.bin  (header templates)
 Outputs: /tmp/opencode/op_single_{high,low}_2.0.2adapted.bin (+ hdr_*.bin)
@@ -18,7 +21,7 @@ NOT flashed by this script. Flashing must follow docs/15 no-teardown flow
 (non-active slot only, md5 readback, watchdog, confirm within 900 s) and is
 at the owner's risk; 2.0.2-adapted remains UNVERIFIED on hardware.
 """
-import argparse, hashlib, struct, sys, zlib
+import argparse, hashlib, os, struct, sys, zlib
 from io import BytesIO
 
 try:
@@ -83,7 +86,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--fit202", default="/tmp/opencode/wta301-1018/unpacked-2.0.2/kernel.fit")
     ap.add_argument("--fit1018", default="/tmp/opencode/wta301-1018/unpacked-1.0.18/kernel.fit")
-    ap.add_argument("--rootfs202", default="/tmp/opencode/wta301-1018/unpacked-2.0.2/rootfs.squashfs")
+    ap.add_argument("--rootfs202", default="/tmp/opencode/rootfs202_patched.squashfs")
     ap.add_argument("--tpl-high", default="/tmp/opencode/stockmod-check/op_single_high_1.0.18_0x4800000.bin")
     ap.add_argument("--tpl-low", default="/tmp/opencode/stockmod-check/op_single_low_1.0.18_0x800000.bin")
     ap.add_argument("--outdir", default="/tmp/opencode")
@@ -110,6 +113,7 @@ def main():
                     print(f"  {pth} {item.name} {algo} recomputed")
     out = dst.to_dtb()
     assert len(out) <= 0x400000, hex(len(out))
+    os.makedirs(a.outdir, exist_ok=True)
 
     def md5(b):
         return hashlib.md5(b).hexdigest()
@@ -117,8 +121,8 @@ def main():
     kpad = out.ljust(0x400000, b"\xff")
     r_raw = open(a.rootfs202, "rb").read()
     used = struct.unpack_from("<Q", r_raw, 0x28)[0]
-    assert used <= 0xC00000 and set(r_raw[used:0xC00000]) == {0xFF}
-    rpad = r_raw[:0xC00000].ljust(0xC00000, b"\xff")
+    assert used <= 0xC00000
+    rpad = r_raw[:used] + b"\xff" * (0xC00000 - used)
     payload = md5(kpad + rpad)
     for tag, tpl in (("high", a.tpl_high), ("low", a.tpl_low)):
         hdr = bytearray(open(tpl, "rb").read()[:0x20000])

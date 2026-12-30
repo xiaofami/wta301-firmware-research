@@ -36,6 +36,10 @@ echo "=== Wi-Fi ==="
 iw dev 2>/dev/null | grep -E '^Interface |type |channel ' | head -n 60
 iw phy 2>/dev/null | grep -E '^Wiphy|Band' | head
 
+echo "=== Wi-Fi calibration (qcn6122 expected on A-board; radioScheme patch) ==="
+ls -l /lib/firmware/qcn6122/caldata_1.bin /tmp/qcn6122/caldata_1.bin /tmp/calTag_1 2>&1
+cat /proc/cmdline 2>/dev/null | tr ' ' '\n' | grep -i radio || true
+
 echo "=== Web (local, expect master/controller 200-ish, RE/agent 403) ==="
 for u in http://127.0.0.1/ https://127.0.0.1/; do
   echo "-- $u"

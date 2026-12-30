@@ -291,15 +291,22 @@ sync; reboot
 
 - 1.0.12mod 自编镜像**仍未上机**；1.0.18 原样镜像已在四台实机验证（`15`、`17`）。
 - 1.0.18 rootfs 未瘦身/重打包（无内置 dropbear；靠干净种子 overlay）。
-- 2.0.2 适配版**已离线构建、未上机**（2026-12-30）：把 2.0.2 FIT 的 3 个 B 组 FDT 换成 1.0.18 的 A 组
-  （`41c65dea…`/`3dfa08fa…`）并重算全部 FIT 哈希（crc32+sha1，注意属性名是 `algo`），kernel@1 与 rootfs 原样；
-  双槽镜像经 `verify_slot_image.py` PASS（高槽 md5 `e90ecf14…`、低槽 `eea3a31c…`，payload `a200478e…`），
-  构建脚本 `official-mod/scripts/build_slot_202adapted.py`（依赖 pip 的 `pyfdt`）。是否真机刷入待定，风险见 `docs/08`。
+- 2.0.2 适配版**已离线构建、未上机**（2026-12-30 fix2）：把 2.0.2 FIT 的 3 个 B 组 FDT 换成 1.0.18 的 A 组
+  （`41c65dea…`/`3dfa08fa…`）并重算全部 FIT 哈希（crc32+sha1，注意属性名是 `algo`），kernel@1 原样；
+  **rootfs 打一处校准补丁**：2.0.2 内核 cmdline 缺少 `radioScheme=IPQ5018,qcn6122`，在
+  `lib/read_caldata_to_fs.sh` 加默认值（否则会按 qcn9000 提取校准，5G 有失效风险；详见 `docs/19` 修正记录），
+  用 `mksquashfs -comp xz -b 262144 -Xbcj arm` 重打包（12,382,208 B ≤ 0xC00000）。
+  双槽镜像经 `verify_slot_image.py` PASS（高槽 md5 `25f6c4951e4d635f74b26f2d71a5f176`、低槽
+  `a1015b215e3f8a20ca1f179e491aa209`，payload `fd194b0c6e37df947d7d50f99a2398c8`）；
+  构建脚本 `official-mod/scripts/build_slot_202adapted.py`（依赖 pip 的 `pyfdt`），补丁脚本
+  `official-mod/scripts/patch_rootfs202_radio_scheme.sh`。旧版（无补丁 `e90ecf14…`/`eea3a31c…`）已撤下。
+  是否真机刷入待定，风险见 `docs/08`。
   2.1.2（小翼，prodId `0x30101071`）同法适配版亦已离线构建并 PASS（高槽 `9c3271d8…`、低槽 `6adc0911…`，
   payload `de92939c…`），但与 2.0.2 同日构建、内核/模块/NSS 固件全同、仅多 `sh_tel_client`+`speedtest` 等用户态模块
   （对比表见 `docs/02` §6.5），无实质收益，优先级在 2.0.2 适配版之后。
-- **适配版改动范围量化（与同法构建的原版 2.0.2 槽镜像逐字节 diff）**：rootfs 区 **0 字节差异**、
-  槽头仅 payload 16 字节、kernel 区 81,777 字节（两个 DTB 数据块 + FIT 哈希与偏移）。
+- **适配版改动范围量化（与同法构建的原版 2.0.2 槽镜像逐字节 diff）**：kernel 区仅 81,777 字节
+  （两个 DTB 数据块 + FIT 哈希与偏移）；rootfs 相对官方 2.0.2 仅 `lib/read_caldata_to_fs.sh` 增加 2 行
+  radioScheme 默认补丁（其余文件/权限/属主不变）；槽头仅 payload 16 字节。
   2.0.2 的 `wireless_start/qrtr/platform.sh` 按 `ap-mp*` 通配识别板型（A 组 model `AP-MP03.1` 命中）；
   其 `oem.xml` 的 `etherPortLayout=3-3-3-3` 与 1.0.18 相同；内核与 1.0.18 同 gcc/同 Jenkins 主机，
   模块与 NSS 固件保持 2.0.2 原样配套。仍无法离线排除：新内核驱动期望的 DT 属性缺失、冷门功能（双 WAN/IPTV 入口）差异。

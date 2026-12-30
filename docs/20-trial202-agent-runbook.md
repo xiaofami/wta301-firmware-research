@@ -21,8 +21,8 @@ OpenList `/WTA301-build/stock-mod/trial202/` 应包含（`SHA256SUMS.txt` 同目
 
 | 文件 | md5 | sha256 |
 |---|---|---|
-| `op_single_high_2.0.2adapted.bin` | `e90ecf14eabf041b4798d5fc7a3e5326` | `45128b98577b2771096833da47ef0ccee93f8b394ac0d03813fc7ab9606b461c` |
-| `op_single_low_2.0.2adapted.bin` | `eea3a31cebab6db6bb7b444e6b27a2aa` | `e8812c5d0df16de297370108e71381c8a26a4333a2b924e3b4a5e654ef6c3634` |
+| `op_single_high_2.0.2adapted.bin` | `25f6c4951e4d635f74b26f2d71a5f176` | `5d8702bcbcc23c47262e2b030c9d37307d009aabf065391336cce008f12b17a2` |
+| `op_single_low_2.0.2adapted.bin` | `a1015b215e3f8a20ca1f179e491aa209` | `77b69c62c451612ef8672159a134ac68f198a29c8935d08a70ea24232bd85852` |
 | `op_single_high_1.0.12restore.bin` | `6717699e973596bcb709f8acaa6f28eb` | `072dc1ca9e2e6745606cd863d37f0bc27e6af4c546847b71df711aa2257dcfe5` |
 | `op_single_low_1.0.12restore.bin` | `71928ce924ca896b91625b0e37a1c37e` | `97db97eba21eb1a7c82de90530e603c468f725da99d72fbb1166c489df512cee` |
 | `mtd` | `c127ccf259c31dfa3995d7e0c5b9402a` | `e8b77f421950edc612ad69e4addae15154e2b8e61494f6e8f962634c453660e9` |
@@ -31,7 +31,8 @@ OpenList `/WTA301-build/stock-mod/trial202/` 应包含（`SHA256SUMS.txt` 同目
 | `prepare_overlay_1018.sh` | `46d45253503df25666094d7e1e47dee4` | 以同目录 `SHA256SUMS.txt` 为准 |
 | `post_trial_acceptance_202.sh` | 以同目录 `SHA256SUMS.txt` 为准 | — |
 
-适配镜像 payload(+0xa0)：`a200478e20e8b04195a989a4e09a4a07`；
+适配镜像 payload(+0xa0)：`fd194b0c6e37df947d7d50f99a2398c8`；
+（镜像内含 rootfs 校准补丁：2.0.2 cmdline 缺少 `radioScheme`，已在 `lib/read_caldata_to_fs.sh` 默认补为 `IPQ5018,qcn6122`，详见 docs/19 修正记录；旧版镜像已撤下。）
 1.0.12 恢复镜像 payload：`7f8499219e4133982c8975f7c9fdce41`（与原厂一致）。
 
 ## 2. 设备映射（动手前用 boot_flag 复核，勿照抄）
@@ -81,7 +82,7 @@ sh /tmp/prepare_overlay_1018.sh --apply    # 备份tar→离机上传→隔离�
 /tmp/mtd -f -e /dev/mtd13 write /tmp/slot.bin /dev/mtd13
 sync
 dd if=/dev/mtd13 bs=65536 count=316 2>/dev/null | md5sum
-# 必须等于 e90ecf14eabf041b4798d5fc7a3e5326（高）/ eea3a31cebab6db6bb7b444e6b27a2aa（低）
+# 必须等于 25f6c4951e4d635f74b26f2d71a5f176（高）/ a1015b215e3f8a20ca1f179e491aa209（低）
 # 不等 → 禁止写 mtd14；直接 reboot 回当前 1.0.18 并回报
 ```
 
@@ -101,6 +102,7 @@ sh /tmp/post_trial_acceptance_202.sh > /tmp/acceptance2.log 2>&1
 
 验收通过标准：`uname` 为 **Dec 4 2024** 构建、`BUILD_DATE=241204`、
 `/proc/device-tree/model` 为 `AP-MP03.1`、`confirmed` 存在；
+`/lib/firmware/qcn6122/caldata_1.bin -> /tmp/qcn6122/caldata_1.bin` 存在（校准补丁生效）；
 `iw` 双频接口 UP；NSS 模块齐全且 `dmesg` 无 cnss/nss/eth0 的致命报错；
 外网 ping 通；Mesh `status=yes`。任一不达标 → 走回滚并回报日志。
 
