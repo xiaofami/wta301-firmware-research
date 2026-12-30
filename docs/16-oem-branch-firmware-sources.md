@@ -20,6 +20,17 @@
   读取它自己的 `cloud_config.json`；或 ② 从公开渠道拿到完整的 CDN 对象 URL。
   不同分支不能仅凭型号猜出带时间戳和随机数字后缀的文件名，本次没有做枚举/爆破。
 
+### 1.1 构造/修改本地 `cloud_config.json` 为什么不能抓新链接
+
+- `cloud_config.json` 是 dms CloudClient 的**本地缓存/配置模型**：`cloud_reply.upgrade_info` 由设备与
+  TP-Link 私有云（`n-deventry.tplinkcloud.com.cn:60443` / `n-devs-sgw.tplinkcloud.com.cn:50443`，设备
+  token/ID 认证）同步后写入，Web 再通过 `/cloud_config/cloud_reply/upgrade_info` 读取显示。
+- 修改本地 JSON 只能改变 Web 显示的版本/URL（甚至在点击下载时让设备去下你写入的 URL），**不会让
+  TP-Link 云按其他 OEM 分支返回真实升级包**；它既不是请求参数，也没有其他分支的 fwId/hwId 信息。
+- 现实风险：写入未知 URL 后误点在线升级可能触发不可控固件下载/安装；本仓库不采用这种方式。
+- 想拿其他分支的 CDN 直链，可靠做法是用一台**该分支的真实设备**执行一次在线更新检查，再读取其
+  `/tmp/etc/config/cloud_config.json` 的 `upgrade_info.download_url`；或等待公开渠道出现完整 CDN URL。
+
 ## 2. 分支与已知固件
 
 | 分支 / 标签（公开信息） | `oem.xml` device / prodId | 已知版本 | 本地是否已有 | 备注 |
