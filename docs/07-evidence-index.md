@@ -169,5 +169,8 @@ B 组 MP02.1              a82f281822e4ddd9f808e967e9bb0e04
   只写非活跃槽、crc32 回读、最后写 boot_flag 的安全强刷流程，以及最坏情况的 TTL `boot_flag` 回退步骤。
 - 2026-12-30：新增 `14-no-teardown-agent-runbook.md`（设备侧 agent 执行清单）；OpenList 增加
   `no-teardown-bundle-20261230.tar.gz`、`AGENT-RUNBOOK.md`、`NO-TEARDOWN-SHA256SUMS.txt`。
+- 2026-12-30：新增 `15-no-teardown-field-report.md`（四台实机 1.0.18 写入/验收记录）、`16-oem-branch-firmware-sources.md`、
+  `17-1018-independent-verification.md`（独立复核：官方内核串/槽镜像逐字节/模块/时间/OEM 交叉验证）；
+  入仓 scv1 1.0.12 官方整包与 `docs/manuals/` 官方使用手册 PDF。
 - 2026-12-30：新增 `13-no-teardown-risk-plan.md` 与 `tools/prepare_overlay_1018.sh`：无拆机风险接受版
   （备份并隔离旧 overlay → 干净种子保留 dropbear/network/账号 → 900s 看门狗自动写回旧 flag + 恢复旧 overlay）。

@@ -1,7 +1,7 @@
 # TP-Link WTA301 原厂固件、启动链与官改研究档案
 
 本仓库整理 **TP-Link WTA301（WTA301scv1，硬件 1.1，电信定制）** 的原厂固件、双槽启动机制、OEM 分支差异、
-三台设备备份分析与官方固件基础修改（官改）研究。
+多台设备（`r1`、`r2`、`s`、`master`）实机验证、官方说明书与官方固件基础修改（官改）研究。
 
 > **原 ImmortalWrt 编译项目（v25.12.2 + IPQ5018 NSS 6.12 回移）已作废。**
 > 旧代码在分支 `archive/immortalwrt-build` 和标签 `immortalwrt-build-final`（最后提交 `46f4535`）。
@@ -9,7 +9,7 @@
 > 仓库名已于 2026-12-30 从 `wta301-immortalwrt-nss` 更名为 **`wta301-firmware-research`**
 > （旧链接由 GitHub 自动跳转）。旧名是历史遗留，当前内容与原 ImmortalWrt 编译项目无关。
 
-2026-12-25 之前的逆向、构建与官改研究为离线研究；**2026-12-30 已按无拆机方案对四台 WTA301scv1 完成 1.0.18 实机写入、确认与二次冷重启验收**（`r1`、`r2`、新节点 `s`、`master` 全部运行 1.0.18，SSH/root、NSS/ECM、Wi-Fi 与 Mesh 控制面正常），完整记录见 [`docs/15-no-teardown-field-report.md`](docs/15-no-teardown-field-report.md)。`docs/01`–`14` 中“未上机 / 未执行”的描述是当时离线阶段的历史状态，实机结果以 `docs/15` 为准。
+2026-12-25 之前的逆向、构建与官改研究为离线研究；**2026-12-30 已按无拆机方案对四台 WTA301scv1 完成 1.0.18 实机写入、确认与二次冷重启验收**（`r1`、`r2`、新节点 `s`、`master` 全部运行 1.0.18，SSH/root、NSS/ECM、Wi-Fi 与 Mesh 控制面正常），完整记录见 [`docs/15-no-teardown-field-report.md`](docs/15-no-teardown-field-report.md)。独立复核确认这不是“只改版本号”：运行内核编译时间为官方 1.0.18 的 `Thu Jun 8 18:23:11 CST 2023`，写入槽内容与官方 1.0.18 `kernel.fit` + `rootfs.squashfs` 逐字节一致，模块大小/系统时间/OEM/业务进程均切到 1.0.18，详见 [`docs/17-1018-independent-verification.md`](docs/17-1018-independent-verification.md)。`docs/01`–`14` 中“未上机 / 未执行”的描述是当时离线阶段的历史状态，实机结果以 `docs/15`、`docs/17` 为准。
 
 四台设备逐台唯一的 `factory_info`、`art`、`rootfs_data`、完整 MAC/SN、登录口令、shadow 哈希、overlay 备份和原始日志均未上传到本仓库（原因见 [`docs/05-stock-backups.md`](docs/05-stock-backups.md)）。
 
@@ -35,6 +35,8 @@
 | [`docs/14-no-teardown-agent-runbook.md`](docs/14-no-teardown-agent-runbook.md) | 给设备侧 agent 的无拆机执行清单（Stage 0-5、资产哈希、停止条件、结果上传路径） |
 | [`docs/15-no-teardown-field-report.md`](docs/15-no-teardown-field-report.md) | **2026-12-30 四台实机执行记录**：overlay 实际路径/配置卷修正、逐台结果、恢复出厂与 Web 功能说明、OTA 提示 1.0.12 的来源 |
 | [`docs/16-oem-branch-firmware-sources.md`](docs/16-oem-branch-firmware-sources.md) | WTA301 OEM 分支与固件公开来源索引：各分支版本/标签、CDN 可枚举性结论、公开帖子与待获取线索 |
+| [`docs/17-1018-independent-verification.md`](docs/17-1018-independent-verification.md) | **1.0.18 实机结果独立复核**：官方内核版本串/槽镜像逐字节/模块/时间戳/OEM 交叉验证，排除“只改版本号” |
+| [`docs/manuals/`](docs/manuals/) | TP-Link WTA301 1.1 **官方使用手册** PDF（2021-05-26，2 页）及来源/校验值 |
 
 配套目录：
 
@@ -58,15 +60,24 @@
 | `wta301e3tymesh3v1_2.0.2.bin` | 2.0.2 / 241204 | B 组；需适配 DTB |
 | `wta301shv1_2.1.2_xiaoyi.bin` | 2.1.2 / 241204 | B 组；不通用 |
 
-三台设备实际运行的 **1.0.12 scv1**（`WTA301scv1` / prodId `0x30101151`）的 kernel FIT 与 rootfs 三台逐字节相同，
-放在 `firmware/scv1-1.0.12-baseline/`。完整校验值见 [`firmware/README.md`](firmware/README.md) 与
-[`docs/07-evidence-index.md`](docs/07-evidence-index.md)。
+四台设备刷前均运行 **1.0.12 scv1**（`WTA301scv1` / prodId `0x30101151`；三台原设备基线 kernel FIT 与 rootfs 逐字节相同，
+新节点 `s` 同）；基线放在 `firmware/scv1-1.0.12-baseline/`，当前四台已全部运行 1.0.18（见 `docs/15`、`docs/17`）。
+完整校验值见 [`firmware/README.md`](firmware/README.md) 与 [`docs/07-evidence-index.md`](docs/07-evidence-index.md)。
+
+## 官方说明书
+
+- [`docs/manuals/WTA301_1.1_QIG_REV1.0.2_7103504068.pdf`](docs/manuals/WTA301_1.1_QIG_REV1.0.2_7103504068.pdf)
+  —— TP-Link WTA301 1.1 官方使用手册（快速安装指南），PDF 2 页，2021-05-26；
+  来源 `http://219.143.15.28:3088/esurfing/tim/pim/20210706150809_100782723.pdf`，
+  MD5 `ea229df5e7ed1720b683e5487602ee90`，SHA-256 `e93d20283f3052cb2cd70e6c9aef6c4d573c99819136ea116bbc6e3036fdba85`。
+  详见 [`docs/manuals/README.md`](docs/manuals/README.md)。
 
 核心结论：
 
-- 4 个官方包的 OEM 都是 `WTA301v1`（prodId 各不相同），没有一个是 `WTA301scv1`；官方 Web 升级的
-  prodId/HwID/FwID + RSA-1024 签名校验会拒绝它们，自编/官改包也无法过官方 Web。
-- 只有 **1.0.18** 的 3 个 DTB 与三台 scv1 的 1.0.12 逐字节相同（A 组）；
+- 5 个官方 `.bin` 中只有 `WTA301_scv1_1.0.12_official.bin` 是 `WTA301scv1`（prodId `0x30101151`）；
+  其余 4 个（1.0.18 / 1.0.10 / 2.0.2 / 2.1.2）的 OEM 都是 `WTA301v1`（prodId 各不相同）。官方 Web 升级的
+  prodId/HwID/FwID + RSA-1024 签名校验会拒绝不匹配的包，自编/官改包也无法过官方 Web。
+- 只有 **1.0.18** 的 3 个 DTB 与 scv1 1.0.12 逐字节相同（A 组）；
   1.0.10、2.0.2、2.1.2 是另一套 DTB（B 组），MP03.1 严重错配，MP02.1 仍有 44 项 GPIO/PHY 等差异。
 - 1.0.18 带易展/Mesh 2.0 逻辑：`dms` 有 1.0.12 没有的 `mesh2.0` 字符串，插件为 2022 版并新增
   `multiband_wds`、`wired_extender`；但它是 2023-06 构建（比 1.0.12 的 2023-12 更早），且 OEM 分支不同。
@@ -122,10 +133,11 @@ BootROM
 
 ## 安全与声明
 
-- 公开资料不含三台设备的唯一数据（`mtd1 factory_info`、`mtd2 art`、`mtd3 config`、`mtd7 rootfs_data` 等）、
-  完整 MAC/SN、Wi-Fi 凭据、登录口令或 shadow 哈希；角色用 `master` / `r1` / `r2` 代号，MAC 仅保留前缀。
-- 三台设备各有唯一 ART 校准与 factory_info，**严禁跨机混用**；恢复/刷写时按物理槽位/槽头判断，不要只看 `mtdX` 编号。
+- 公开资料不含四台设备的唯一数据（`mtd1 factory_info`、`mtd2 art`、`mtd3 config`、`mtd7 rootfs_data` 等）、
+  完整 MAC/SN、Wi-Fi 凭据、登录口令、shadow 哈希、overlay 备份与原始日志；角色用 `master` / `r1` / `r2` / `s` 代号。
+- 四台设备各有唯一 ART 校准与 factory_info，**严禁跨机混用**；恢复/刷写时按物理槽位/槽头判断，不要只看 `mtdX` 编号。
 - 本档案不是刷机建议。任何 NAND 写入都有风险，需自行备份并准备 TTL 恢复手段；禁止 `dd of=/dev/mtd*`。
 
-原厂固件包由用户提供（哈希、来源见 `firmware/`）；三台只读调查、全分区备份、mtd0 反汇编与 1.0.18 兼容性核对
-于 2026-12-25 完成。外部交叉参考：HeRockOne 的 WTA301 移植文档、`kuncy7` 的 IPQ5018 NSS 树（旧路线，仅复盘）。
+原厂固件包由用户提供（哈希、来源见 `firmware/`），scv1 1.0.12 官方整包由设备 OTA 渠道缓存取得；三台只读调查、全分区备份、
+mtd0 反汇编与 1.0.18 兼容性核对于 2026-12-25 完成；第四台节点 `s` 与四台 1.0.18 实机写入于 2026-12-30 完成并独立复核。
+外部交叉参考：HeRockOne 的 WTA301 移植文档、`kuncy7` 的 IPQ5018 NSS 树（旧路线，仅复盘）。
