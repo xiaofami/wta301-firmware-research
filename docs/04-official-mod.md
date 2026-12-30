@@ -295,6 +295,9 @@ sync; reboot
   （`41c65dea…`/`3dfa08fa…`）并重算全部 FIT 哈希（crc32+sha1，注意属性名是 `algo`），kernel@1 与 rootfs 原样；
   双槽镜像经 `verify_slot_image.py` PASS（高槽 md5 `e90ecf14…`、低槽 `eea3a31c…`，payload `a200478e…`），
   构建脚本 `official-mod/scripts/build_slot_202adapted.py`（依赖 pip 的 `pyfdt`）。是否真机刷入待定，风险见 `docs/08`。
+  2.1.2（小翼，prodId `0x30101071`）同法适配版亦已离线构建并 PASS（高槽 `9c3271d8…`、低槽 `6adc0911…`，
+  payload `de92939c…`），但与 2.0.2 同日构建、内核/模块/NSS 固件全同、仅多 `sh_tel_client`+`speedtest` 等用户态模块
+  （对比表见 `docs/02` §6.5），无实质收益，优先级在 2.0.2 适配版之后。
 - **适配版改动范围量化（与同法构建的原版 2.0.2 槽镜像逐字节 diff）**：rootfs 区 **0 字节差异**、
   槽头仅 payload 16 字节、kernel 区 81,777 字节（两个 DTB 数据块 + FIT 哈希与偏移）。
   2.0.2 的 `wireless_start/qrtr/platform.sh` 按 `ap-mp*` 通配识别板型（A 组 model `AP-MP03.1` 命中）；
