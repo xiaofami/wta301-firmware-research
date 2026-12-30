@@ -200,6 +200,26 @@ cat /etc/wta301-trial/confirmed
 - 干净种子 overlay 不含旧 `noelink/nocloud/safety/telnet23`，因此 1.0.18 下 `elinkclt/appd` 正常运行；
   若要继续屏蔽厂家云，需要在确认稳定后单独部署加固脚本。
 
+### 4.5 Web 登录密码/配置刷后还在吗？
+
+**在（配置层未动，证据如下）。**
+
+- 原厂 Web 管理的账号/密码等持久配置不在 per-slot overlay（mtd7）里：原厂 scv1 是 JSON 配置体系
+  （运行时 `/tmp/etc/config/*.json`，`uhttpd` 模块的 `webPwd/webUsr` 表），持久化在设备共享 UBI 配置卷
+  `/dev/ubi1_0`（mtd3 `config`）。`prepare_overlay_1018.sh --apply` 只备份并隔离 overlay、写入干净种子，
+  **不写 mtd3**；槽镜像只覆盖非活跃槽的 kernel+rootfs 区，也不写 mtd3/`factory_info`。
+- 1.0.12 与 1.0.18 两个 rootfs 的 `uhttpd`/`webPwd` 配置结构与模板完全一致（`conf/model.xml`、
+  `conf/template/uhttpd.json` 逐项相同，含同一套出厂默认口令字段），`dms` 读的也是同一 `/tmp/etc/config` 配置集。
+  因此原厂保存的自定义 Web 密码会随共享配置卷带到 1.0.18；若从未改过密码，出厂默认口令亦未变。
+- 实机旁证：四台切槽后 LAN IP、网关、DNS、Mesh 角色保持原值，80/443 正常监听；
+  RE/agent（r1/r2/s）Web 返回 **403**、master 返回 **200**——403 是原厂 RE 角色拦截，不是密码丢失或登录失败。
+- 注意区分两类“密码”：
+  - **SSH/root 口令**：在 overlay 的 `/etc/passwd`、`/etc/shadow` 里，种子脚本从刷前系统原样复制，日志已验
+    root 原口令可登录（哈希不入公开仓库）；
+  - **Web 管理密码**：在共享配置卷（mtd3）里，刷写流程不写该卷，故保持原值；
+  - **恢复出厂**会清配置与 overlay：会重置 Web/网络/Mesh 配置并清掉 overlay 里的 dropbear/账号/看门狗，
+    但 `boot_flag` 不变、仍启动 1.0.18（见 §4.1）。
+
 ## 5. 回滚与备份
 
 每台设备上：

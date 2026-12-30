@@ -42,7 +42,7 @@
 
 | 目录 | 内容 |
 |---|---|
-| [`firmware/`](firmware/) | 4 个用户提供的官方升级包 + **scv1 1.0.12 官方整包（OTA 取得）** + 三台共有的 1.0.12 基线 + 校验值 |
+| [`firmware/`](firmware/) | 4 个用户提供的官方升级包 + **scv1 1.0.12 官方整包（OTA 取得，共 5 个官方包）** + 原始三台共有的 1.0.12 基线 + 校验值 |
 | [`official-mod/`](official-mod/) | 官改构建脚本、`mtd` 工具、`bootflag` 文件；成品镜像不在公开仓库 |
 | [`tools/`](tools/) | `firmware_inspect.py`（官方包拆解分析）、`verify_slot_image.py`（槽镜像校验）、`ttl_catch_prompt.py`（抢原厂 U-Boot `IPQ5018#` 提示符）、`prepare_overlay_1018.sh`（**实机适配版**：自动识别 `/tmp/overlay/root`、跳过 libubox 覆盖、含 900s 看门狗）、`post_flash_acceptance.sh`（1.0.18 验收采集）、`recv_overlay_backup.py`（PC 端接收 overlay 备份） |
 
@@ -110,7 +110,7 @@ BootROM
 之前误用 master 活跃高槽 `mtd8` 头（`+0x90=f56b29c9…`）构建 r1 高槽镜像，会被一级 u-boot 判 image_2 失败并自动回退原
 1.0.12（不会变砖，也进不了 1.0.18）；现已按 r1 自己的 `mtd13` 头重建。详见 [`docs/03-boot-chain.md`](docs/03-boot-chain.md)。
 
-**1.0.18 实机结果**：2026-12-30 已按 `docs/15` 的无拆机流程在四台 WTA301scv1 上全部刷入 1.0.18 并二次冷重启验证，NSS/ECM、2.4G/5G、SSH/root 与 Mesh 控制面正常。一级 u-boot 只在槽头/u-boot/payload 校验失败时自动回退；校验通过后的内核 panic、挂载失败、网络不通不会自动回退，无 TTL 时仍有失联风险（残余风险见 docs/13、docs/15）。
+**1.0.18 实机结果**：2026-12-30 已按 `docs/15` 的无拆机流程在四台 WTA301scv1 上全部刷入 1.0.18 并二次冷重启验证，NSS/ECM、2.4G/5G、SSH/root 与 Mesh 控制面正常；原厂 Web 账号/密码等持久配置在共享配置卷 mtd3，刷写流程不写该卷，故保持原值（`docs/15` §4.5）。一级 u-boot 只在槽头/u-boot/payload 校验失败时自动回退；校验通过后的内核 panic、挂载失败、网络不通不会自动回退，无 TTL 时仍有失联风险（残余风险见 docs/13、docs/15）。
 
 ---
 
@@ -119,7 +119,7 @@ BootROM
 详见 [`docs/04-official-mod.md`](docs/04-official-mod.md)。要点：
 
 - 路线：保留原厂 4.4.60 内核 FIT、DTB、两级 u-boot、NSS/ECM/RTL8367S 驱动与固件，**只改 SquashFS rootfs**，重签槽头 `+0xa0`。
-- 基线：三台共同的 1.0.12 scv1。实验：1.0.18 原样 kernel+rootfs。
+- 基线：四台刷前共同的 1.0.12 scv1（含 OTA 取得的官方整包 `firmware/WTA301_scv1_1.0.12_official.bin`，与基线逐字节一致）。1.0.18 原样 kernel+rootfs 已在四台实机验证（`docs/15`、`docs/17`），不是改版本号。
 - 1.0.12mod 改动：加 armel/musl dropbear 2017.75-5、`/etc/init.d/dropbear`（`-R -p 22`）与 `S51dropbear`、
   `/etc/profile` 去掉 `psh`、root 密码哈希改为原持久化方案测试口令（公开文档不展示）、`/etc/wta301-mod-release`。
   重打包 SquashFS 4.0/xz/256K：11,608,064 B（used `0xb11c74`），余量 974,848 B。

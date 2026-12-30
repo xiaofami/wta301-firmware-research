@@ -62,6 +62,7 @@ dd if=/dev/mtd13 bs=1 count=256 2>/dev/null | hexdump -C
 
 ```text
 MD5:
+8427feedd77c3b481c0a46fc8d1cbbab  firmware/WTA301_scv1_1.0.12_official.bin
 089f6d2a9ca3eb752274c6af3f469006  firmware/WTA301_telecom_v1.1_1.0.18.bin
 8fd62b68fc0d25d8bfe10d29300bec2f  firmware/wta301e3tyv1_1.0.10.bin
 412eed6d132639db3f403844c1f53831  firmware/wta301e3tymesh3v1_2.0.2.bin
@@ -70,6 +71,7 @@ a81120599dc96e4107f0070ee8835207  firmware/scv1-1.0.12-baseline/kernel-1.0.12.fi
 2c36e5412ed799d9517bdd7c099c0645  firmware/scv1-1.0.12-baseline/rootfs-1.0.12.squashfs
 
 SHA-256:
+afb88316e201318488c92d79b2f5fecec637d857e605a836fe6cfcb8f81d2356  firmware/WTA301_scv1_1.0.12_official.bin
 9d0b56bb716823c419accc051165fd488510e906b60ef1ae1ee4f6e1a0e373bb  firmware/WTA301_telecom_v1.1_1.0.18.bin
 93e2124da51ce9fb71778e3b56c1fcdec03b81c6e9f841b8d54968bcfab49b4c  firmware/wta301e3tyv1_1.0.10.bin
 80f16358051c8262f494d8b1168dfd346432085f32d421e4b3e4507e6909d373  firmware/wta301e3tymesh3v1_2.0.2.bin
@@ -77,6 +79,9 @@ e6795a6a6cc6d2e9d7052d7a6e6fd9addc76f25b1ee41d9aafd58c4d8bf6bd85  firmware/wta30
 514bd40bf80d39cb646c659d7be4935f457ca0f9f351ff63ee4036197fe7cc5e  firmware/scv1-1.0.12-baseline/kernel-1.0.12.fit
 04db547b64dbdac3dce16378c7e013de87aac41d392d7a30f3b61fcc3100e347  firmware/scv1-1.0.12-baseline/rootfs-1.0.12.squashfs
 ```
+
+> `WTA301_scv1_1.0.12_official.bin` 拆包后的 kernel FIT/rootfs 前 12 MiB 与上方 1.0.12 基线逐字节一致；
+> 详见 `firmware/README.md`、`docs/02-firmware-branches.md`、`docs/11-ota-cloud-endpoints.md`。
 
 ### 3.2 官改研究产物（不随仓库分发，哈希备查）
 
@@ -142,18 +147,26 @@ B 组 MP02.1              a82f281822e4ddd9f808e967e9bb0e04
 | mtd4/mtd9 解压反汇编（`normal_boot_high.asm`） | 二级 `bootipq` 证据 |
 | 旧 ImmortalWrt 仓库/离线包 | 归档分支 `archive/immortalwrt-build` 与旧存储 |
 | `rootfs_mod` 与官改单镜像 | 含测试口令哈希，只留私有存储 |
+| 四台 1.0.18 实机日志与 overlay 备份（2026-12-30） | 私有 OpenList `/WTA301-backup/no-teardown-run/`；含逐台唯一数据，不公开 |
+| 新节点 `s` 的实机/overlay 资料（2026-12-30） | 同上私有归档；`s` 未纳入 2026-12-23 的三台全分区备份包 |
 
 ## 6. 未验证项 / 开放问题
 
-1. **没有在任一真机上执行过刷写**：1.0.12mod、1.0.18 槽镜像、无 TTL 流程均未上机。
-2. `mtd` 工具只做过离线依赖/符号检查，未在设备的 armel musl 环境实际运行。
-3. 1.0.18 在 scv1 上的用户态、OEM 不匹配、旧 overlay、默认 IP/云/Mesh、Wi-Fi/NSS 吞吐/稳定性、
-   Mesh 2.0 与 1.0.12 节点混用均未知。
-4. 一级自动回退由反汇编确认，未在三台设备上故意制造校验失败实测；外部同型号记录有回退日志。
+> **2026-12-30 更新**：第 1–3 项中的 1.0.18 无拆机写入/启动/业务验收已在四台实机上完成
+> （`docs/15`、`docs/17`），以下保留尚未覆盖的部分。
+
+1. **已执行 vs 未执行**：1.0.18 原样 kernel+rootfs 无拆机写入、确认、二次冷重启已在四台（`r1`、`r2`、`s`、`master`）
+   完成；**1.0.12mod 镜像仍未上机**；**TTL 安全强刷方案（docs/12）未执行**，其 `IPQ5018#` 抢窗口/TFTP 预检未实测。
+2. `mtd` 工具已在 1.0.12 与 1.0.18 实机运行成功（写 mtd13/mtd14、回读 md5 一致）；仅 TTL 方案未执行。
+3. 1.0.18 在 scv1 上的用户态、SSH/root、LAN IP、NSS/ECM、Wi-Fi、Web 服务端口、Mesh 控制面已验收；
+   **尚未验证**：1.0.18 与 1.0.12 节点混合组网、长期吞吐/稳定性、NTP 时间同步、恢复出厂/回滚演练的完整流程。
+4. 一级自动回退由反汇编确认；本次实机未故意制造校验失败，但曾观察到错误槽头会被拒绝的逻辑依据。
 5. 2.0.x 适配版未构建（FIT `fdt@mp03.1` 替换 + hash 重算未做）。
-6. 1.0.18 rootfs 未瘦身/重打包，无 dropbear。
+6. 1.0.18 rootfs 未瘦身/重打包，无内置 dropbear（SSH 由干净种子 overlay 提供）。
 7. `+0x5c` 长度的 1 MiB 向上取整行为来自位运算推演；只影响多读填充区，不影响 FIT 解析。
 8. 硬件物理层面：4 LAN+1 WAN 逐口对应与协商速率、按键/LED 物理行为、NAND 坏块/ECC 状态未逐项验证。
+9. Web 管理：日志与实机记录到 80/443 监听、RE/agent 返回 403（角色行为）、master 返回 200；配置卷 mtd3
+   未被刷写（原厂 Web 密码/配置应保留），但验收日志未记录一次完整的 Web 密码登录成功；详见 `docs/15` §4.5。
 
 ## 7. 更新记录
 
@@ -174,3 +187,5 @@ B 组 MP02.1              a82f281822e4ddd9f808e967e9bb0e04
   入仓 scv1 1.0.12 官方整包与 `docs/manuals/` 官方使用手册 PDF。
 - 2026-12-30：新增 `13-no-teardown-risk-plan.md` 与 `tools/prepare_overlay_1018.sh`：无拆机风险接受版
   （备份并隔离旧 overlay → 干净种子保留 dropbear/network/账号 → 900s 看门狗自动写回旧 flag + 恢复旧 overlay）。
+- 2026-12-30：补全 `02-firmware-branches.md` 等文档：纳入 OTA 取得的 `WTA301_scv1_1.0.12_official.bin`
+  （5 个官方包）、四台实机结果与 `docs/17` 复核结论；`15-no-teardown-field-report.md` 增加 Web 配置/密码留存说明。

@@ -1,7 +1,9 @@
 # 04 官方固件基础修改（官改）研究
 
-记录在三台 `WTA301scv1`（原厂 1.0.12）上做“官方固件基础修改（官改）”的路线、离线构建、槽镜像构造、
-无 TTL / TTL 方案与风险。**全部为离线研究与文件准备，没有把任何官改/自编镜像写入实机**。
+记录在四台 `WTA301scv1`（刷前原厂 1.0.12）上做“官方固件基础修改（官改）”的路线、离线构建、槽镜像构造、
+无 TTL / TTL 方案与风险。**更新（2026-12-30）**：原样官方 1.0.18 kernel+rootfs 已按无拆机方案写入四台实机
+（`r1`、`r2`、`s`、`master`）并完成确认与二次冷重启验收（见 `15`、`17`）；**1.0.12mod 自编镜像仍未上机**。
+下文“未执行/实验”等表述是 2026-12-25 离线阶段的历史状态，现以 `15`、`17` 与本节注记为准。
 
 ## 1. 路线与边界
 
@@ -27,7 +29,7 @@ ImmortalWrt 6.12 回移版缺 Wi-Fi/交换口 NSS offload（见 [`06-immortalwrt
 - **overlay**：rootfs `mtdblock6`；overlay mtd7（`ubi.mtd=7`）、config mtd3；rootfs 改后无需改 cmdline，
   清/留 overlay 会影响登录与配置。
 
-## 3. 基线：三台共同的 1.0.12 scv1
+## 3. 基线：四台刷前共同的 1.0.12 scv1（含官方整包）
 
 ```text
 kernel  mtd5_kernel.bin    4 MiB   md5 a81120599dc96e4107f0070ee8835207  FIT totalsize 0x27a034
@@ -35,7 +37,9 @@ rootfs  mtd6_rootfs.bin   12 MiB   md5 2c36e5412ed799d9517bdd7c099c0645  SquashF
 u-boot  活跃槽/非活跃槽两种（f56b… / 6a77…）；NSS 固件 qca-nss0-retail.bin md5 1010192e…
 ```
 
-选择 1.0.12 作基线：三台运行中、与硬件/ART/驱动完全配套；1.0.18 属 `WTA301v1` 另一 OEM 分支且构建更早，只作第二阶段实验。
+选择 1.0.12 作基线：刷前四台运行中、与硬件/ART/驱动完全配套；2026-12-30 又从 OTA 缓存取得 scv1 1.0.12 官方整包
+`firmware/WTA301_scv1_1.0.12_official.bin`，拆包与该基线逐字节一致。1.0.18 属 `WTA301v1` 另一 OEM 分支且构建更早，
+现已在四台实机验证（`15`、`17`）。
 
 ## 4. 阶段 1：1.0.12 官改验证版（1.0.12mod）
 
@@ -113,17 +117,18 @@ op_single_low_1.0.12mod_0x800000.bin
 - 旧版高槽镜像（用 master 活跃高槽头 `f56b…`）sha256 `c3236571…` 已作废。
 - 成品镜像含测试口令哈希，不随公开仓库分发；哈希留在私有存储供核对。
 
-## 5. 阶段 2：1.0.18 原样封装（实验）
+## 5. 阶段 2：1.0.18 原样封装（已实机验证）
 
 1.0.18 原厂 rootfs `bytes_used=0xba51dc`（12,210,652 B），距 12 MiB 槽上限只有 372 KB；
-用 mksquashfs 4.6.1 加 dropbear 重压缩为 12,685,312 B，超出槽上限 102,400 B。因此改为**原样官方 rootfs（不改内容）**，
-交叉点：用 1.0.18 原样 kernel + rootfs 拼槽，保留目标槽 u-boot，测试能否启动；SSH 依赖现有 1.0.12 overlay。
+用 mksquashfs 4.6.1 加 dropbear 重压缩为 12,685,312 B，超出槽上限 102,400 B。因此采用**原样官方 rootfs（不改内容）**，
+用 1.0.18 原样 kernel + rootfs 拼槽、保留目标槽 u-boot；SSH 由干净种子 overlay 提供。两槽镜像已在四台实机写入并验收，
+槽内容与官方 `kernel.fit`/`rootfs.squashfs` 逐字节一致（`17`）。
 
 | 产物 | 目标 | 大小 |
 |---|---|---|
 | `op_single_high_1.0.18_0x4800000.bin` | r1 非活跃高槽 | 20,709,376 B |
 | `op_tphdr_high_1.0.18_0x20000.bin` | r1 高槽头（只改 +0xa0） | 131,072 B |
-| `op_single_low_1.0.18_0x800000.bin` | master/r2 非活跃低槽 | 20,709,376 B |
+| `op_single_low_1.0.18_0x800000.bin` | r2/s/master 非活跃低槽 | 20,709,376 B |
 | `op_kernel_1.0.18_0x400000.bin` | 通用 | 4,194,304 B |
 | `op_rootfs_1.0.18_0xc00000.bin` | 通用 | 12,582,912 B |
 
@@ -147,14 +152,15 @@ op_rootfs_1.0.18_0xc00000.bin
   sha256 65da2d73684daa28535edb0f5b8149567de48d090dea211dc1c687aa9d4eed85
 ```
 
-- 高槽头来自 r1 的 `mtd13`（高槽几何 + `+0x90=6a778510…`）；低槽头来自 master/r2 的 `mtd13`（低槽几何 + 同 md5）。
+- 高槽头来自 r1 的 `mtd13`（高槽几何 + `+0x90=6a778510…`）；低槽头来自 r2/master 的 `mtd13`（低槽几何 + 同 md5），`s` 复用同低槽镜像。
 - 1.0.18 FIT totalsize `0x285e10`，3 个 FDT 与 1.0.12 逐字节相同；rootfs used `0xba51dc`。
 - 旧高槽镜像（`+0x90=f56b…`，sha256 `8e6ca792…`）已作废：r1 切高槽时会被一级校验判 image_2 失败并自动回退原低槽。
 
 ### 5.1 1.0.18 启动判定与剩余风险
 
-引导链层面可通过（详见 [`03-boot-chain.md`](03-boot-chain.md) §7）；业务层（OEM 不匹配、旧 overlay、NSS/Wi-Fi/Mesh 2.0）
-未验证；校验通过后启动失败不会自动回退。
+引导链与业务层均已实机跑通（详见 [`03-boot-chain.md`](03-boot-chain.md) §7、`15`、`17`）：OEM 不匹配未影响正常启动；
+旧 overlay 需先备份/隔离并用干净种子；NSS/Wi-Fi/Mesh 控制面正常。剩余风险仍是校验通过后内核级失败不会自动回退，
+以及与 1.0.12 混网、长期稳定性未测。
 
 ## 6. 槽镜像构造算法
 
@@ -200,7 +206,7 @@ payload md5 重算一致、FIT/SquashFS 长度合法。可用 `tools/verify_slot
 - 依赖原厂 `libc.so`、`libgcc_s.so.1`、`usr/lib/libubox.so`（导出 `md5_begin/md5_hash/md5_end/md5sum`）。
 - 6 个未解析 TRX 辅助符号 `mtd_fixseama/mtd_fixtrx/mtd_fixwrgg/mtd_resetbc/trx_check/trx_fixup`
   是弱引用，不影响 erase/write/read。
-- **未在设备上运行过该 mtd**，仅做 ELF/依赖/符号检查；若无法运行不要改用 `dd` 写 flash。
+- 该 `mtd` 已在四台实机的 1.0.12 与 1.0.18 下运行成功（写非活跃槽/切 flag、回读 md5 一致）；若在新设备上无法运行不要改用 `dd` 写 flash。
 - `bootflag_01.bin` / `_02.bin`：各 128 KiB，前 8 字节 `55 AA 42 46 00 00 00 01/02` + 0xFF；
   sha256 `9854f0ec…` / `757576cf…`。
 
@@ -211,16 +217,16 @@ payload md5 重算一致、FIT/SquashFS 长度合法。可用 `tools/verify_slot
 | 设备 | flag（当前→切后） | 写入设备 | 目标镜像 |
 |---|---|---|---|
 | r1 | `01` → `02` | `/dev/mtd13` | `op_single_high_*_0x4800000.bin` |
-| master / r2 | `02` → `01` | `/dev/mtd13` | `op_single_low_*_0x800000.bin` |
+| r2 / s / master | `02` → `01` | `/dev/mtd13` | `op_single_low_*_0x800000.bin` |
 
-- 三台非活跃槽 u-boot md5 都是 `6a778510…`；但 r1 的非活跃槽是在物理高槽、master/r2 在低槽，几何不同。
+- 非活跃槽 u-boot md5 都是 `6a778510…`；但 r1 的非活跃槽是物理高槽、r2/s/master 在低槽，几何不同。
 - `mtd13` 是 `firmware_bak` 聚合区（`0x2620000`）；写 `mtd13` 会把它整块擦除（旧 1.0.8 槽内容被覆盖），
   然后写入 0x13C0000 的槽镜像，不碰活跃槽。
 - `/dev/mtd13` 的路径可用 `firmware_bak` 标签替代（mtd 工具的 `/proc/mtd` 匹配机制支持），以现场 `cat /proc/mtd` 为准。
 
-### 7.3 操作步骤（仅在计划执行时使用；本次未执行）
+### 7.3 操作步骤（2026-12-30 已在四台按 `15` 执行；下为简化版）
 
-以 r1 为例（master/r2 换成低槽镜像和 `bootflag_01.bin`）：
+以 r1 为例（r2/s/master 换成低槽镜像和 `bootflag_01.bin`）：
 
 ```sh
 # 0) 电脑把 mtd、槽镜像、bootflag 传到设备 /tmp 并核对校验值
@@ -228,8 +234,8 @@ payload md5 重算一致、FIT/SquashFS 长度合法。可用 `tools/verify_slot
 head -c 16 /dev/mtd14 | hexdump -C
 # 2) 只读确认非活跃槽头几何和 +0x90
 dd if=/dev/mtd13 bs=1 count=256 2>/dev/null | hexdump -C
-#    r1: +0x50 = 04 80 00 00；master/r2: +0x50 = 00 80 00 00
-#    三台 +0x90 = 6a 77 85 10 5b 00 d3 2e bf 17 4f 09 5e a5 1f 32
+#    r1: +0x50 = 04 80 00 00；r2/s/master: +0x50 = 00 80 00 00
+#    非活跃槽 +0x90 = 6a 77 85 10 5b 00 d3 2e bf 17 4f 09 5e a5 1f 32
 #    不匹配就停止
 # 3) 确认工具能运行（只读）
 chmod +x /tmp/mtd; /tmp/mtd
@@ -238,7 +244,7 @@ chmod +x /tmp/mtd; /tmp/mtd
 # 5) 回读校验（316 × 65536 = 0x13C0000）
 dd if=/dev/mtd13 bs=65536 count=316 2>/dev/null | md5sum
 #    必须等于镜像前 0x13C0000 的 md5；不一致禁止继续
-# 6) 写 boot_flag（r1=02；master/r2=01）
+# 6) 写 boot_flag（r1=02；r2/s/master=01）
 /tmp/mtd -f -e /dev/mtd14 write /tmp/bootflag.bin /dev/mtd14
 head -c 16 /dev/mtd14 | hexdump -C
 # 7) 重启
@@ -283,7 +289,8 @@ sync; reboot
 
 ## 11. 未完成
 
-- 未在真机刷入任何官改镜像；未验证 1.0.12mod / 1.0.18 实机启动与功能。
-- 1.0.18 rootfs 未瘦身/重打包（无 dropbear）。
+- 1.0.12mod 自编镜像**仍未上机**；1.0.18 原样镜像已在四台实机验证（`15`、`17`）。
+- 1.0.18 rootfs 未瘦身/重打包（无内置 dropbear；靠干净种子 overlay）。
 - 2.0.x 适配（替换 `fdt@mp03.1` + 重算 FIT hash）未做。
-- 阶段 2 的净化/增强（去 e-Link/云、替换 psh、限制 telnet、加入 armel 工具）未实施。
+- 1.0.18 阶段 2 的净化/增强（去 e-Link/云、替换 psh、限制 telnet、加入 armel 工具）未实施；旧 `noelink/nocloud/safety`
+  已随旧 overlay 隔离，当前 1.0.18 下云/管理进程正常运行，如需恢复屏蔽需另行部署并验证。
