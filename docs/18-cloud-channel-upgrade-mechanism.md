@@ -220,6 +220,34 @@ md5 `8427feedd77c3b481c0a46fc8d1cbbab` 与仓库官方包一致，拆包读出
 脚本不能也不应绕过它（不枚举 CDN、不猜 token、不伪造身份参数）。
 已有公开/用户提供的各分支包仍是现阶段最可靠的来源（见 `docs/16`）。
 
+### 10.1 2026-12-30 其他分支实跑记录
+
+脚本新增 `local` 模式（对本地已有 `.bin` 直接拆包盘点，无需云端记录），
+本机对仓库内 4 个分支包 + 用户提供的 WMA301 两包全量实跑，结果：
+
+| 分支包 | device / prodId | BUILD | DTB 组 | md5（前 8 位） |
+|---|---|---|---|---|
+| `WTA301_telecom_v1.1_1.0.18.bin` | `WTA301v1` / `0x30101141` | 230608 | A | `089f6d2a` |
+| `wta301e3tyv1_1.0.10.bin` | `WTA301v1` / `0x30101041` | 240415 | B | `8fd62b68` |
+| `wta301e3tymesh3v1_2.0.2.bin` | `WTA301v1` / `0x30101041` | 241204 | B | `412eed6d` |
+| `wta301shv1_2.1.2_xiaoyi.bin` | `WTA301v1` / `0x30101071` | 241204 | B | `01b2ce9e` |
+| WMA301 fj 1.0.8 | `wma301v1` / `0x30101061` | 230407 | B | `b1fc1d4d` |
+| WMA301 sha 1.0.12 | `wma301v1` / `0x30101061` | 240119 | B | `e0fc72ff` |
+
+云端直连探测（只读 GET/HEAD，不带任何 token）实测：
+
+- 江苏电信线索文件名
+  `wta301e3tymesh3v1_0518_cn_1_0_18_up_boot(230608)_2023-06-08_18.37.00.bin`
+  在 CDN 上 `HEAD` 返回 **404 NoSuchKey**（腾讯 COS）——对象 key 还缺尾部的时间戳段，
+  不能靠这个半截文件名取包，也无法枚举（见 `docs/16` §1）；
+- `n-device-api…/validate` 无参数返回 `{"error_code":-20104,"msg":"Parameter doesn't exist"}`
+  （用 rootfs 内置的 `tp-link-root-CA.pem` 作 CA 校验时同样如此）；
+- SRV `device/v1/check_fw_ver` 与 SEF 60443 端口对纯 HTTPS GET 一律**空回复断开**
+  （curl 52 Empty reply）——服务端在 TLS 之后等的是 CloudClient 私有协议帧，
+  不是普通 HTTP 请求。**这意味着 §10 的 `query` 模式在 PC 上以普通 HTTPS GET
+  大概率也拿不到下发结果**（URL 模板能拼出来不等于协议能通）；真正可行的取数路径
+  仍是 `collect`：在真实设备上让它自己完成检查，再导出 `cloud_config.json`。
+
 ## 11. 能否把本机身份改成别的 OEM 分支（“真正改变分支”）？
 
 结论：**不能安全地真改；能改的只是本地文本（已经是 v1 文本了），那是假分支。**

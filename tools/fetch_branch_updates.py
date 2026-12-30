@@ -10,8 +10,12 @@ fetch_branch_updates.py — 按 OEM 分支收集"云端下发的最新官方固�
      （OEM device/prodId、BUILD_DATE、DTB md5），按 md5 去重后出报告。
   2) query（可选）：用你自己某台设备的 bind_token（运行态
      /tmp/etc/config/cloud_status.json 的 cloud_status.cloud_client.bind_token.token，
-     仅从你提供的本地快照文件或环境变量读取、永不打印/落盘）在 PC 上直接请求
+     仅从你提供的本地快照文件或环境变量读取、永不打印/落盘）在 PC 上请求
      SRV 的 device/v1 接口，解析响应里的 download_url。
+     注意（2026-12-30 实测）：未授权的纯 HTTPS GET 到 SEF/SRV 会被空回复断开，
+     服务端等的是 CloudClient 私有协议帧；query 模式只完成拼 URL/脱敏打印，
+     真正取数以 collect（设备端自检后导出 cloud_config.json）为准。
+  3) local：对本地已有官方 .bin 直接拆包盘点（device/prodId/BUILD/DTB 组）。
 
 边界（重要）：
   * 每个分支要拿到云端下发，必须有该分支一台已绑定云的真实设备
@@ -259,6 +263,35 @@ def _find_bind_token(obj):
     return None
 
 
+def cmd_local(args):
+    """对本地已有的官方 .bin 直接拆包盘点（不需要云端下发记录）。"""
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    report = []
+    for path in args.inputs:
+        if not os.path.exists(path):
+            print(f"[!] 不存在: {path}", file=sys.stderr)
+            continue
+        sha, md5 = sha256_and_md5(path)
+        entry = {
+            "file": path, "size": os.path.getsize(path),
+            "md5": md5, "sha256": sha, "branch": args.branch or "",
+        }
+        info = inspect_package(path, repo_root)
+        entry["inspect_info"] = info
+        print(f"[+] {os.path.basename(path)}")
+        print(f"    size={entry['size']} md5={md5}")
+        print(f"    device={info.get('device')} prodId={info.get('prodId')} build={info.get('build_date')}")
+        for d in info.get("dtb", []):
+            print(f"    dtb {d}")
+        report.append(entry)
+    if args.out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=2)
+        print(f"报告已写入 {args.out}")
+    return 0
+
+
 def cmd_query(args):
     token = None
     if args.token_env:
@@ -322,6 +355,12 @@ def main():
     c.add_argument("--no-download", action="store_true", help="只解析不下载")
     c.add_argument("--no-inspect", action="store_true", help="不调用 firmware_inspect 拆包核对")
     c.set_defaults(fn=cmd_collect)
+
+    loc = sub.add_parser("local", help="对本地已有官方 .bin 直接拆包盘点（无需云端记录）")
+    loc.add_argument("inputs", nargs="+", help="官方 .bin 文件")
+    loc.add_argument("--branch", default="", help="分支标签（可选，仅记录用）")
+    loc.add_argument("--out", default="", help="report JSON 输出路径（可选）")
+    loc.set_defaults(fn=cmd_local)
 
     q = sub.add_parser("query", help="（可选）用自己设备的 token 请求 SRV device/v1 接口")
     q.add_argument("--status-json", default="", help="本机导出的 cloud_status.json 快照路径（含 bind_token）")
