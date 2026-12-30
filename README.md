@@ -32,6 +32,7 @@
 | [`docs/11-ota-cloud-endpoints.md`](docs/11-ota-cloud-endpoints.md) | OTA / 云端升级地址（TP-Link 云、电信 e-Link）、固件获取可行性与只读探测结果 |
 | [`docs/12-safe-ttl-flash-plan.md`](docs/12-safe-ttl-flash-plan.md) | **安全强刷方案**：TTL 进原厂 U-Boot → TFTP → 只写非活跃槽 → 回读 CRC32 → 切 flag；含预检与最坏情况 TTL 回退 |
 | [`docs/13-no-teardown-risk-plan.md`](docs/13-no-teardown-risk-plan.md) | **无拆机风险接受版**：清理/隔离 overlay、干净种子、dropbear 保留、900s 看门狗自动回滚并恢复旧 overlay（残余风险：内核 panic 无 TTL 无法回滚） |
+| [`docs/14-no-teardown-agent-runbook.md`](docs/14-no-teardown-agent-runbook.md) | 给设备侧 agent 的无拆机执行清单（Stage 0-5、资产哈希、停止条件、结果上传路径） |
 
 配套目录：
 
