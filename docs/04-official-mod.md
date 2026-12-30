@@ -295,5 +295,13 @@ sync; reboot
   （`41c65dea…`/`3dfa08fa…`）并重算全部 FIT 哈希（crc32+sha1，注意属性名是 `algo`），kernel@1 与 rootfs 原样；
   双槽镜像经 `verify_slot_image.py` PASS（高槽 md5 `e90ecf14…`、低槽 `eea3a31c…`，payload `a200478e…`），
   构建脚本 `official-mod/scripts/build_slot_202adapted.py`（依赖 pip 的 `pyfdt`）。是否真机刷入待定，风险见 `docs/08`。
+- **适配版改动范围量化（与同法构建的原版 2.0.2 槽镜像逐字节 diff）**：rootfs 区 **0 字节差异**、
+  槽头仅 payload 16 字节、kernel 区 81,777 字节（两个 DTB 数据块 + FIT 哈希与偏移）。
+  2.0.2 的 `wireless_start/qrtr/platform.sh` 按 `ap-mp*` 通配识别板型（A 组 model `AP-MP03.1` 命中）；
+  其 `oem.xml` 的 `etherPortLayout=3-3-3-3` 与 1.0.18 相同；内核与 1.0.18 同 gcc/同 Jenkins 主机，
+  模块与 NSS 固件保持 2.0.2 原样配套。仍无法离线排除：新内核驱动期望的 DT 属性缺失、冷门功能（双 WAN/IPTV 入口）差异。
+- **回滚恢复镜像已备**：`official-mod/scripts/build_slot_1012restore.py` 用仓库 1.0.12 基线构建
+  高/低槽恢复镜像并 PASS（payload `7f8499219e4133982c8975f7c9fdce41` 与原厂活跃槽头 +0xa0 一致；
+  高槽 md5 `6717699e…`、低槽 `71928ce9…`）——非活跃槽被试验镜像占用时，可由此重建回滚槽。
 - 1.0.18 阶段 2 的净化/增强（去 e-Link/云、替换 psh、限制 telnet、加入 armel 工具）未实施；旧 `noelink/nocloud/safety`
   已随旧 overlay 隔离，当前 1.0.18 下云/管理进程正常运行，如需恢复屏蔽需另行部署并验证。
