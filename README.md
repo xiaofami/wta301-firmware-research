@@ -36,6 +36,7 @@
 | [`docs/15-no-teardown-field-report.md`](docs/15-no-teardown-field-report.md) | **2026-12-30 四台实机执行记录**：overlay 实际路径/配置卷修正、逐台结果、恢复出厂与 Web 功能说明、OTA 提示 1.0.12 的来源 |
 | [`docs/16-oem-branch-firmware-sources.md`](docs/16-oem-branch-firmware-sources.md) | WTA301 OEM 分支与固件公开来源索引：各分支版本/标签、CDN 可枚举性结论、公开帖子与待获取线索 |
 | [`docs/17-1018-independent-verification.md`](docs/17-1018-independent-verification.md) | **1.0.18 实机结果独立复核**：官方内核版本串/槽镜像逐字节/模块/时间戳/OEM 交叉验证，排除“只改版本号” |
+| [`docs/18-cloud-channel-upgrade-mechanism.md`](docs/18-cloud-channel-upgrade-mechanism.md) | **云通道与在线升级机制深挖**：TP 云身份参数/SEF 长短连接/升级状态机 vs 电信 e-Link 通道；为何刷 1.0.18 后仍推 scv1 1.0.12 |
 | [`docs/manuals/`](docs/manuals/) | TP-Link WTA301 1.1 **官方使用手册** PDF（2021-05-26，2 页）及来源/校验值 |
 
 配套目录：

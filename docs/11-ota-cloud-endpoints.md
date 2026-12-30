@@ -1,5 +1,8 @@
 # 11 OTA / 云端升级地址与固件获取可行性（2026-12-30）
 
+> 机制深挖（连接模式/身份参数/配置模型/两条通道的完整拆解）见
+> [`18-cloud-channel-upgrade-mechanism.md`](18-cloud-channel-upgrade-mechanism.md)。
+
 ## 结论
 
 - 1.0.12 / 1.0.18 / 2.0.2 的 rootfs 里**没有静态的 OTA 固件下载 URL**；OTA 走的是
