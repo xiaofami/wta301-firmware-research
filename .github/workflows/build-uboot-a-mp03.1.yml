@@ -1,0 +1,85 @@
+name: Build WTA301 A-MP03.1 u-boot (adapted)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'uboot-adapt/**'
+      - '.github/workflows/build-uboot-a-mp03.1.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout research repo
+        uses: actions/checkout@v4
+
+      - name: Install host build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bison flex libssl-dev bc python3 ca-certificates
+
+      - name: Fetch upstream u-boot tree + toolchain (pinned commits)
+        run: |
+          git clone --filter=blob:none --no-checkout \
+            https://github.com/chenxin527/uboot-qsdk12.5-build.git src
+          cd src
+          git sparse-checkout init --no-cone
+          git sparse-checkout set \
+            '/u-boot-2016/' \
+            '/staging_dir/toolchain-arm_cortex-a7_gcc-5.2.0_musl-1.1.16_eabi/'
+          git checkout 9ce315735ac88fd0a7c7697bc527a8616ed0a972
+          test -f u-boot-2016/Makefile
+          test -x staging_dir/toolchain-arm_cortex-a7_gcc-5.2.0_musl-1.1.16_eabi/bin/arm-openwrt-linux-muslgnueabi-gcc
+
+      - name: Fetch u-boot kit (pinned) and overlay
+        run: |
+          git clone https://github.com/HeRockOne/TP-Link-WTA301-uboot-kit.git kit
+          git -C kit checkout 473ff66aa1abc5a069d870d323fca29cd5b3bb5e
+          cp -a kit/files/. src/u-boot-2016/
+          # Our A-MP03.1 adapted DTS replaces the author-board one
+          cp uboot-adapt/ipq5018-tplink-wta301.dts src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dts
+          diff -u kit/files/arch/arm/dts/ipq5018-tplink-wta301.dts \
+                  src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dts \
+              > out_adapt.diff || true
+          test -s out_adapt.diff
+
+      - name: Build (serial make -j1) and make u-boot slot image
+        run: |
+          export UBOOT_TREE="$PWD/src/u-boot-2016"
+          export TOOLCHAIN_BIN="$PWD/src/staging_dir/toolchain-arm_cortex-a7_gcc-5.2.0_musl-1.1.16_eabi/bin"
+          export OUTDIR="$PWD/out"
+          mkdir -p out
+          bash kit/build/build_j1.sh 2>&1 | tee out/build.log
+          cp src/u-boot-2016/u-boot.bin out/u-boot.bin
+          cp src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dtb* out/ 2>/dev/null || true
+          cp out_adapt.diff out/
+          {
+            echo "== sizes/md5 =="
+            ls -l out/u-boot.bin out/uboot_slot_0x40000.bin
+            md5sum out/u-boot.bin out/uboot_slot_0x40000.bin
+            sha256sum out/u-boot.bin out/uboot_slot_0x40000.bin
+            echo "== banner =="
+            strings out/u-boot.bin | grep '^U-Boot 2016' | head -n 3 || true
+            echo "== lzma round-trip =="
+            python3 - <<'PY'
+            import lzma
+            b=open('out/u-boot.bin','rb').read()
+            s=open('out/uboot_slot_0x40000.bin','rb').read()
+            d=lzma.decompress(s, format=lzma.FORMAT_ALONE)
+            print('u-boot.bin', len(b), 'slot', len(s), 'roundtrip', d==b, 'cap_margin', 0xa0000-len(b))
+            assert d==b and len(s)==0x40000 and len(b)<=0xa0000
+            PY
+          } | tee out/summary.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wta301-uboot-a-mp03.1
+          path: out/
+          if-no-files-found: error

@@ -7,10 +7,9 @@ WTA301scv1 的 A-MP03.1 硬件**。只改了板级 DTS，没有改 failsafe/刷�
 
 > 状态：**源码适配完成；DTS 已用 clang cpp + DTC 1.7.0 离线编译通过并回读校验关键字段**
 > （见 [`dtc-validation.txt`](dtc-validation.txt)）；**尚未交叉编译整份 U-Boot、尚未上板刷写、未实机验证**。
-> 编译 recipe 与 GitHub Actions workflow 已随本目录提供（
-> `github-actions-build-uboot-a-mp03.1.yml`，复制到 `.github/workflows/` 并触发 workflow_dispatch 即可；
-> 产物为 `uboot_slot_0x40000.bin` 与 `u-boot.bin`）。本仓库当前推送用的 OAuth token 没有 `workflow` scope，
-> 所以 workflow 文件暂放在本目录而非 `.github/workflows/`；本地 Linux 可直接按下面命令构建。
+> 编译 recipe 与 GitHub Actions workflow 已随仓库提供（`.github/workflows/build-uboot-a-mp03.1.yml`，
+> 副本在 `uboot-adapt/github-actions-build-uboot-a-mp03.1.yml`；workflow_dispatch 或 push 触发）。
+> 产物为 `uboot_slot_0x40000.bin` 与 `u-boot.bin`；本地 Linux 也可直接按下面命令构建。
 > **尚未上板刷写、未实机验证**；
 > 上板前必须准备 TTL 串口和完整备份，见本文末。
 > 上游固定引用：uboot-kit commit `473ff66aa1abc5a069d870d323fca29cd5b3bb5e`；
@@ -64,8 +63,8 @@ RTL8367S 驱动、U-Boot 配置（defconfig）。
 
 ### GitHub Actions（推荐，无需本地 Linux）
 
-将 [`github-actions-build-uboot-a-mp03.1.yml`](github-actions-build-uboot-a-mp03.1.yml) 复制为
-`.github/workflows/build-uboot-a-mp03.1.yml`（需要 GitHub token 具备 `workflow` scope；workflow_dispatch 或 push 本目录触发）：
+仓库根目录已启用 `.github/workflows/build-uboot-a-mp03.1.yml`（本目录保留同内容副本
+`github-actions-build-uboot-a-mp03.1.yml`；workflow_dispatch 或 push 本目录触发）：
 
 - sparse-clone `chenxin527/uboot-qsdk12.5-build` 的 `u-boot-2016/` 与
   `staging_dir/toolchain-arm_cortex-a7_gcc-5.2.0_musl-1.1.16_eabi/`（固定 commit
