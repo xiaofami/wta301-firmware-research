@@ -1,0 +1,27 @@
+DTS validation (macOS, clang cpp + DTC 1.7.0, offline, no hardware)
+
+Input : uboot-adapt/ipq5018-tplink-wta301.dts
+        (u-boot-2016 include paths from chenxin527/uboot-qsdk12.5-build @9ce3157)
+Result: dtc -I dts -O dtb => OK (4692 bytes; warnings only, same style as the
+        author's original DTS: custom gpio properties not phandle refs,
+        alias /gmac_gpio, i2c/spi bus warnings inherited from ipq5018-soc.dtsi)
+
+Compiled DTB key fields (read back with an FDT parser):
+  model          ipq5018-tplink-wta301
+  compatible     qca,ipq5018-mp03.1 | qca,ipq5018
+  machid         0x8040001
+  config_name    config@mp03.1 | config-mp03.1
+  /keys/reset    gpio 0x20 (32), active_level 0x1 (GPIO_ACTIVE_LOW)
+  /keys/wps      gpio 0x1f (31), active_level 0x1 (GPIO_ACTIVE_LOW)
+  /leds/led_mesh gpio 0x13 (19), out 0x0, oe 0x1, active_level 0x0 (HIGH)
+                 label = "power_led\0blink_led\0system_led"
+  /gmac_cfg      ext_mdio_gpio <0x24 0x25> (36 37), rtl8367s_reset_gpio 0x1d (29)
+  /gmac_cfg/gmac2_cfg  fixed_link_2500=1, mac_pwr=0xaa545,
+                 s17c_switch_enable=1, switch_gpio 0x27 (39)
+  /serial@78AF000/serial_gpio  children: blsp0_mux_uart_rx gpio 0x14 (20)
+                 blsp0_mux_uart_tx gpio 0x15 (21), func 0 (no GPIO28/29 group)
+  /pci@80000000  status disabled
+  /pci@a0000000  status disabled
+
+NOT done here: full U-Boot cross-compile (needs x86_64 Linux; workflow recipe is
+in github-actions-build-uboot-a-mp03.1.yml) and any on-device flashing/testing.

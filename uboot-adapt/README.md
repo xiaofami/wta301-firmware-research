@@ -5,7 +5,8 @@
 （P23 源码：U-Boot 2016.01 / QSDK 12.5 + 网页恢复/切槽/双槽写入，GPL-2.0）**适配到我们四台
 WTA301scv1 的 A-MP03.1 硬件**。只改了板级 DTS，没有改 failsafe/刷写/双槽逻辑。
 
-> 状态：**源码适配完成；DTS 已用 dtc 语法校验；尚未上板刷写、未实机验证**。
+> 状态：**源码适配完成；DTS 已用 clang cpp + DTC 1.7.0 离线编译通过并回读校验关键字段**
+> （见 [`dtc-validation.txt`](dtc-validation.txt)）；**尚未交叉编译整份 U-Boot、尚未上板刷写、未实机验证**。
 > 编译 recipe 与 GitHub Actions workflow 已随本目录提供（
 > `github-actions-build-uboot-a-mp03.1.yml`，复制到 `.github/workflows/` 并触发 workflow_dispatch 即可；
 > 产物为 `uboot_slot_0x40000.bin` 与 `u-boot.bin`）。本仓库当前推送用的 OAuth token 没有 `workflow` scope，
