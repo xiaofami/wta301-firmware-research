@@ -60,6 +60,29 @@ jobs:
           # kit adds board/qca/arm/common/tplink_tpimg.c; pinned upstream Makefile does not list it
           grep -q 'tplink_tpimg.o' src/u-boot-2016/board/qca/arm/common/Makefile || \
             echo 'obj-$(CONFIG_HTTPD) += tplink_tpimg.o' >> src/u-boot-2016/board/qca/arm/common/Makefile
+          # kit's tplink_tpimg.c calls md5_starts/md5_update/md5_finish and struct MD5Context;
+          # pinned upstream md5.c has MD5Init/MD5Update/MD5Final as static, and md5.h lacks the
+          # md5_starts family (author's tree had an older non-static md5.c). Add wrappers.
+          python3 - <<'PY'
+          from pathlib import Path
+          h = Path("src/u-boot-2016/include/u-boot/md5.h")
+          s = h.read_text()
+          if "md5_starts" not in s:
+              s = s.replace("#endif /* _MD5_H */",
+                  "void md5_starts(struct MD5Context *ctx);\n"
+                  "void md5_update(struct MD5Context *ctx, unsigned char const *buf, unsigned len);\n"
+                  "void md5_finish(unsigned char digest[16], struct MD5Context *ctx);\n\n"
+                  "#endif /* _MD5_H */")
+              h.write_text(s)
+          c = Path("src/u-boot-2016/lib/md5.c")
+          s = c.read_text()
+          if "md5_starts" not in s:
+              s += ("\nvoid md5_starts(struct MD5Context *ctx) { MD5Init(ctx); }\n"
+                    "void md5_update(struct MD5Context *ctx, unsigned char const *buf, unsigned len) { MD5Update(ctx, buf, len); }\n"
+                    "void md5_finish(unsigned char digest[16], struct MD5Context *ctx) { MD5Final(digest, ctx); }\n")
+              c.write_text(s)
+          print("patched hosts md5 wrappers for tplink_tpimg")
+          PY
           diff -u kit/files/arch/arm/dts/ipq5018-tplink-wta301.dts \
                   src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dts \
               > out_adapt.diff || true

@@ -125,3 +125,7 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
 
 > 上游源码补丁 2：kit 新增的 `board/qca/arm/common/tplink_tpimg.c` 也需要在
 > `board/qca/arm/common/Makefile` 中加入 `obj-$(CONFIG_HTTPD) += tplink_tpimg.o`（作者本地树有，pin 的上游树缺）。
+
+> 上游源码补丁 3：kit 的 `tplink_tpimg.c` 调用 `md5_starts/md5_update/md5_finish`，而 pinned 上游
+> `lib/md5.c` 只有 `static` 的 `MD5Init/MD5Update/MD5Final`，`md5.h` 也未声明这三个函数；
+> workflow 在 `md5.c` 末尾加三个薄封装并在 `md5.h` 补声明（MD5 结果与标准一致）。
