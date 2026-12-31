@@ -119,3 +119,6 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
 
 > 构建注意：`scripts/Makefile.lib` 的 dtbtable 规则会对 DTS 执行 `grep machid` 并只接受一行（`machid = <...>;`），
 > 因此适配 DTS 的注释里把 `machid` 写成了 `mach-id`，否则 git 的 `printf %d` 会拿到整段注释导致构建失败。
+
+> 构建环境补充：QSDK 2016 源码里有少量无害警告（如 `board_init.c` 的未使用变量）在 `-Werror` 下会中断构建，
+> workflow 构建时设置了 `KCFLAGS="-Wno-error"`（不改变代码行为）。
