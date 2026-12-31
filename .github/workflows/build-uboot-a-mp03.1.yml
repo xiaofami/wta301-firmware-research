@@ -44,6 +44,19 @@ jobs:
           cp -a kit/files/. src/u-boot-2016/
           # Our A-MP03.1 adapted DTS replaces the author-board one
           cp uboot-adapt/ipq5018-tplink-wta301.dts src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dts
+          # kit's ipq5018.c uses gmac_cfg.fixed_link_2500; the pinned upstream header lacks the field
+          # (author's local tree had it uncommitted). Add it to the struct before compiling.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/u-boot-2016/board/qca/arm/ipq5018/ipq5018.h")
+          s = p.read_text()
+          anchor = "\tint phy_external_link;\n"
+          assert s.count(anchor) == 1
+          if "fixed_link_2500" not in s:
+              s = s.replace(anchor, anchor + "\tint fixed_link_2500;\n")
+              p.write_text(s)
+          print("patched ipq5018.h: added fixed_link_2500")
+          PY
           diff -u kit/files/arch/arm/dts/ipq5018-tplink-wta301.dts \
                   src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dts \
               > out_adapt.diff || true
