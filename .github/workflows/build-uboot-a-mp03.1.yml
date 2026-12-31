@@ -57,6 +57,9 @@ jobs:
               p.write_text(s)
           print("patched ipq5018.h: added fixed_link_2500")
           PY
+          # kit adds board/qca/arm/common/tplink_tpimg.c; pinned upstream Makefile does not list it
+          grep -q 'tplink_tpimg.o' src/u-boot-2016/board/qca/arm/common/Makefile || \
+            echo 'obj-$(CONFIG_HTTPD) += tplink_tpimg.o' >> src/u-boot-2016/board/qca/arm/common/Makefile
           diff -u kit/files/arch/arm/dts/ipq5018-tplink-wta301.dts \
                   src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dts \
               > out_adapt.diff || true

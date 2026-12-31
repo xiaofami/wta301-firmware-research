@@ -122,3 +122,6 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
 
 > 构建环境补充：QSDK 2016 源码里有少量无害警告（如 `board_init.c` 的未使用变量）在 `-Werror` 下会中断构建，
 > workflow 构建时设置了 `KCFLAGS="-Wno-error"`（不改变代码行为）。
+
+> 上游源码补丁 2：kit 新增的 `board/qca/arm/common/tplink_tpimg.c` 也需要在
+> `board/qca/arm/common/Makefile` 中加入 `obj-$(CONFIG_HTTPD) += tplink_tpimg.o`（作者本地树有，pin 的上游树缺）。
