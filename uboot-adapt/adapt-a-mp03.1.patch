@@ -1,8 +1,8 @@
 diff --git a/files/arch/arm/dts/ipq5018-tplink-wta301.dts b/files/arch/arm/dts/ipq5018-tplink-wta301.dts
-index e3f9111..9454542 100644
+index e3f9111..547885b 100644
 --- a/files/arch/arm/dts/ipq5018-tplink-wta301.dts
 +++ b/files/arch/arm/dts/ipq5018-tplink-wta301.dts
-@@ -14,9 +14,9 @@
+@@ -14,21 +14,22 @@
  /dts-v1/;
  #include "ipq5018-soc.dtsi"
  / {
@@ -12,15 +12,21 @@ index e3f9111..9454542 100644
 -	compatible = "qca,ipq5018-mp03.3-m1", "qca,ipq5018";
 +	compatible = "qca,ipq5018-mp03.1", "qca,ipq5018";
  	/*
- 	 * Level-1 factory_boot passes the machid it got from SMEM, and on this
- 	 * board that value is 0x08040000 (printenv: machid=8040000; the stock
-@@ -27,8 +27,9 @@
- 	 * Declaring the machid level-1 actually sends makes the selection direct
+-	 * Level-1 factory_boot passes the machid it got from SMEM, and on this
+-	 * board that value is 0x08040000 (printenv: machid=8040000; the stock
++	 * Level-1 factory_boot passes the mach-id it got from SMEM, and on this
++	 * board that value is 0x08040000 (printenv: mach-id=8040000; the stock
+ 	 * mtd4 DTB table has an entry with exactly that key).  The value below
+ 	 * was inherited from ipq5018-cmcc_mr3000d-ci.dts and is 0x08040802, i.e.
+ 	 * it never matched, so the combined-DTB lookup only worked through the
+ 	 * "no match -> use the first entry" fallback in parse_combined_fdt().
+-	 * Declaring the machid level-1 actually sends makes the selection direct
++	 * Declaring the mach-id level-1 actually sends makes the selection direct
  	 * and deterministic (this is what ipq5018-cucc_vs010.dts does).
  	 */
 -	machid = <0x8040000>;
 -	config_name = "config@mp03.3-m1", "config-mp03.3-m1";
-+	/* Adaptation for WTA301scv1 A-MP03.1 (machid from stock IPQ5018-MP03.1 DTB) */
++	/* Adaptation for WTA301scv1 A-MP03.1 (mach-id from stock IPQ5018-MP03.1 DTB) */
 +	machid = <0x8040001>;
 +	config_name = "config@mp03.1", "config-mp03.1";
  
@@ -167,3 +173,12 @@ index e3f9111..9454542 100644
  
  		gmac1_cfg {
  			unit = <0>;
+@@ -250,7 +233,7 @@
+ 		};
+ 		/*
+ 		 * gmac2 (eth1) carries the on-board switch.  Fields below are taken from
+-		 * the stock DTB for THIS board (machid 0x08040000, exported to
++		 * the stock DTB for THIS board (mach-id 0x08040000, exported to
+ 		 * work/out-final/dtbcmp/fac/01_08040000.dtb) with exactly one rename:
+ 		 *
+ 		 *   stock:  rtl_switch_enable = <1>

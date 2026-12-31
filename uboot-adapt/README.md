@@ -116,3 +116,6 @@ OUTDIR=$PWD/out bash kit/build/build_j1.sh
 **未上板验证项**：按键按下电平（沿用 active-low+pullup）、LED 极性、RTL8367S 复位/交换初始化在 A 板的实际表现、
 USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未上板）。不要把这套产物用于正在承载业务的四台设备，
 除非你接受“可能救不回来”的前提并已接通串口。
+
+> 构建注意：`scripts/Makefile.lib` 的 dtbtable 规则会对 DTS 执行 `grep machid` 并只接受一行（`machid = <...>;`），
+> 因此适配 DTS 的注释里把 `machid` 写成了 `mach-id`，否则 git 的 `printf %d` 会拿到整段注释导致构建失败。
