@@ -42,6 +42,11 @@ jobs:
           git clone https://github.com/HeRockOne/TP-Link-WTA301-uboot-kit.git kit
           git -C kit checkout 473ff66aa1abc5a069d870d323fca29cd5b3bb5e
           cp -a kit/files/. src/u-boot-2016/
+          # kit's web UI is a self-contained index.html; upstream failsafe/fsdata still has old
+          # vendor main.js/style.css/other pages. Left in place they get gzip-embedded (~94 KB of
+          # already-compressed data) and the LZMA slot image no longer fits in 0x40000.
+          find src/u-boot-2016/failsafe/fsdata -mindepth 1 -maxdepth 1 ! -name index.html -exec rm -rf {} +
+          rm -f src/u-boot-2016/failsafe/httpd-fsdata.c
           # Our A-MP03.1 adapted DTS replaces the author-board one
           cp uboot-adapt/ipq5018-tplink-wta301.dts src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dts
           # kit's ipq5018.c uses gmac_cfg.fixed_link_2500; the pinned upstream header lacks the field

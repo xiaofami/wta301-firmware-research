@@ -129,3 +129,8 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
 > 上游源码补丁 3：kit 的 `tplink_tpimg.c` 调用 `md5_starts/md5_update/md5_finish`，而 pinned 上游
 > `lib/md5.c` 只有 `static` 的 `MD5Init/MD5Update/MD5Final`，`md5.h` 也未声明这三个函数；
 > workflow 在 `md5.c` 末尾加三个薄封装并在 `md5.h` 补声明（MD5 结果与标准一致）。
+
+> 体积修正：上游 `failsafe/fsdata/` 还有旧的 `main.js`/`style.css` 等页面，而 kit 的网页是单文件
+> `index.html`。不删除旧文件时它们也会被 `makefsdata` gzip 进 U-Boot，额外约 94 KB 已压缩数据，
+> 导致 LZMA 槽镜像 314 KB 超过 0x40000；workflow 只保留 `index.html`（与 kit 设计一致），
+> 这样明文约 423 KB、LZMA 槽镜像约 220 KB，可以装进 256 KB 槽。
