@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'uboot-adapt/**'
+      - 'uboot-adapt/ipq5018-tplink-wta301.dts'
+      - 'uboot-adapt/tplink_tpimg-fixes.patch'
       - '.github/workflows/build-uboot-a-mp03.1.yml'
 
 permissions:
