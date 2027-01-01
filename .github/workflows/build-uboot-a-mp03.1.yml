@@ -51,7 +51,7 @@ jobs:
           cp uboot-adapt/ipq5018-tplink-wta301.dts src/u-boot-2016/arch/arm/dts/ipq5018-tplink-wta301.dts
           # Select the kernel FIT config from our DTB config_name (config@mp03.1);
           # plain bootm would use the FIT default config@mp02.1 on WTA301 firmware.
-          patch -p1 -d src/u-boot-2016 < uboot-adapt/tplink_tpimg-fit-config.patch
+          patch -p1 -d src/u-boot-2016 < uboot-adapt/tplink_tpimg-fixes.patch
           # kit's ipq5018.c uses gmac_cfg.fixed_link_2500; the pinned upstream header lacks the field
           # (author's local tree had it uncommitted). Add it to the struct before compiling.
           python3 - <<'PY'

@@ -1,5 +1,5 @@
 diff --git a/board/qca/arm/common/tplink_tpimg.c b/board/qca/arm/common/tplink_tpimg.c
-index 48c9723..de50095 100644
+index 48c9723..89594ac 100644
 --- a/board/qca/arm/common/tplink_tpimg.c
 +++ b/board/qca/arm/common/tplink_tpimg.c
 @@ -13,9 +13,13 @@
@@ -16,7 +16,49 @@ index 48c9723..de50095 100644
  const u8 tpimg_magic[8] = { 0x00, 0x00, 0x01, 0x00, 0x55, 0xaa, 0x9d, 0xd1 };
  
  /* 网页刷 u-boot 时写入哪几个槽：0=两槽（默认） 1=只 image_1 2=只 image_2
-@@ -1336,13 +1340,41 @@ U_BOOT_CMD(tplcheck, 1, 0, do_tplcheck,
+@@ -834,7 +838,8 @@ int tpimg_uboot_write(const void *addr, u8 *hdr_buf, const char **err)
+ 	int ret;
+ 	bool w1, w2;
+ 
+-	/* 前端可选只写一个槽；默认两槽都写 */
++	/* 前端可选只写一个槽；默认两槽都写。
++	 * w1 = image_1 (B slot 0x700000), w2 = image_2 (A slot 0x4700000). */
+ 	switch (tpimg_uboot_target) {
+ 	case TPIMG_UBOOT_TARGET_IMAGE1:
+ 		w1 = true;  w2 = false;
+@@ -868,16 +873,21 @@ int tpimg_uboot_write(const void *addr, u8 *hdr_buf, const char **err)
+ 	 *   - 写 image_1 中途中断：image_1 头仍旧 md5 -> 判无效 -> 回退 image_2
+ 	 * 任何时刻至少有一个槽是完整可用的。
+ 	 */
+-	ret = tpimg_uboot_write_slot(WTA301_UBOOT_OFF, WTA301_TPHDR_OFF,
+-				     addr, sum, hdr_buf, err);
+-	if (ret)
+-		goto fail;
+-	if (!w2)
+-		goto done;
+-	ret = tpimg_uboot_write_slot(TPIMG_B_SLOT_ADDR, TPIMG_B_HDR_ADDR,
+-				     addr, sum, hdr_buf, err);
+-	if (ret)
+-		goto fail;
++	/* Always write A/image_2 first when both are requested, so an
++	 * interruption leaves image_2 valid and image_1's old header in
++	 * place.  Single-slot requests must write only the requested slot. */
++	if (w2) {
++		ret = tpimg_uboot_write_slot(WTA301_UBOOT_OFF, WTA301_TPHDR_OFF,
++					     addr, sum, hdr_buf, err);
++		if (ret)
++			goto fail;
++	}
++	if (w1) {
++		ret = tpimg_uboot_write_slot(TPIMG_B_SLOT_ADDR, TPIMG_B_HDR_ADDR,
++					     addr, sum, hdr_buf, err);
++		if (ret)
++			goto fail;
++	}
+ 
+ done:
+ 	if (w1 && w2)
+@@ -1336,13 +1346,41 @@ U_BOOT_CMD(tplcheck, 1, 0, do_tplcheck,
   *      smem 布局下必然失败（实测 UBI init error 22），所以不能照抄。
   *  因此这里只做三件事：nand read 内核 -> setenv bootargs -> bootm。
   * ------------------------------------------------------------------ */
@@ -59,7 +101,7 @@ index 48c9723..de50095 100644
  
  	len = TPIMG_HDR_LEN;
  	if (nand_read(nand, hdr_addr, &len, h) || len != TPIMG_HDR_LEN) {
-@@ -1378,7 +1410,9 @@ static int tpl_boot_one(const char *name, u32 hdr_addr)
+@@ -1378,7 +1416,9 @@ static int tpl_boot_one(const char *name, u32 hdr_addr)
  		setenv("bootargs", ba);
  	}
  
