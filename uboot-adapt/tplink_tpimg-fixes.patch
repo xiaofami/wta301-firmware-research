@@ -1,5 +1,5 @@
 diff --git a/board/qca/arm/common/tplink_tpimg.c b/board/qca/arm/common/tplink_tpimg.c
-index 48c9723..89594ac 100644
+index 48c9723..8a57337 100644
 --- a/board/qca/arm/common/tplink_tpimg.c
 +++ b/board/qca/arm/common/tplink_tpimg.c
 @@ -13,9 +13,13 @@
@@ -16,7 +16,52 @@ index 48c9723..89594ac 100644
  const u8 tpimg_magic[8] = { 0x00, 0x00, 0x01, 0x00, 0x55, 0xaa, 0x9d, 0xd1 };
  
  /* 网页刷 u-boot 时写入哪几个槽：0=两槽（默认） 1=只 image_1 2=只 image_2
-@@ -834,7 +838,8 @@ int tpimg_uboot_write(const void *addr, u8 *hdr_buf, const char **err)
+@@ -710,6 +714,10 @@ static int uboot_image_sane(const u8 *img, ulong len)
+ 
+ int tpimg_uboot_validate(const void *addr, ulong size, const char **err)
+ {
++	u8 *dec;
++	SizeT dsz;
++	int ret;
++
+ 	if (size != TPIMG_UBOOT_SLOT_LEN) {
+ 		*err = "uboot_slot_bad_size";
+ 		printf("tpimg: u-boot slot must be exactly 0x%x bytes, got 0x%lx\n",
+@@ -717,13 +725,26 @@ int tpimg_uboot_validate(const void *addr, ulong size, const char **err)
+ 		return -1;
+ 	}
+ 
+-	/* 为什么不再解一遍 LZMA / 验 ARM 向量：
+-	 * 一级的反汇编里，lzmaBuffToBuffDecompress 返回非 0 时它**只打一行日志**
+-	 * （0x4a927d38 bl -> 0x4a927d44 puts），然后照样 blx r5 跳过去。
+-	 * 也就是说它自己都不验压缩流，我们多解一遍既不能阻止它跳，也挡不住
+-	 * 真正的风险（刷错文件）；真正的保险是 image_1 永远完好 + 先写槽后写头。
+-	 * 唯一必须检的就是长度，否则会写穿 0x40000 的槽。 */
+-	printf("tpimg: u-boot slot 0x%lx bytes, written as-is\n", size);
++	/* 长度对了不代表槽里真的是 U-Boot：一级只比 +0x90 的 md5，md5 对
++	 * 就会照样跳过去（解压失败也不回退）。所以上传/写入前真解一遍并
++	 * 检查 ARM reset 向量和 banner，避免把任意 256 KB 文件刷进槽。 */
++	dec = malloc(TPIMG_UBOOT_DEC_CAP);
++	if (!dec) {
++		*err = "uboot_slot_oom";
++		return -1;
++	}
++	dsz = TPIMG_UBOOT_DEC_CAP;
++	ret = lzmaBuffToBuffDecompress(dec, &dsz, (unsigned char *)addr,
++				       TPIMG_UBOOT_SLOT_LEN - 1);
++	if (ret || !uboot_image_sane(dec, dsz)) {
++		free(dec);
++		*err = "uboot_slot_bad_lzma_or_image";
++		puts("tpimg: u-boot slot LZMA decode / image sanity check failed");
++		return -1;
++	}
++	printf("tpimg: u-boot slot 0x%lx bytes, LZMA decode OK (0x%lx)\n",
++	       size, (ulong)dsz);
++	free(dec);
+ 	return 0;
+ }
+ 
+@@ -834,7 +855,8 @@ int tpimg_uboot_write(const void *addr, u8 *hdr_buf, const char **err)
  	int ret;
  	bool w1, w2;
  
@@ -26,7 +71,7 @@ index 48c9723..89594ac 100644
  	switch (tpimg_uboot_target) {
  	case TPIMG_UBOOT_TARGET_IMAGE1:
  		w1 = true;  w2 = false;
-@@ -868,16 +873,21 @@ int tpimg_uboot_write(const void *addr, u8 *hdr_buf, const char **err)
+@@ -868,16 +890,21 @@ int tpimg_uboot_write(const void *addr, u8 *hdr_buf, const char **err)
  	 *   - 写 image_1 中途中断：image_1 头仍旧 md5 -> 判无效 -> 回退 image_2
  	 * 任何时刻至少有一个槽是完整可用的。
  	 */
@@ -58,7 +103,7 @@ index 48c9723..89594ac 100644
  
  done:
  	if (w1 && w2)
-@@ -1336,13 +1346,41 @@ U_BOOT_CMD(tplcheck, 1, 0, do_tplcheck,
+@@ -1336,13 +1363,41 @@ U_BOOT_CMD(tplcheck, 1, 0, do_tplcheck,
   *      smem 布局下必然失败（实测 UBI init error 22），所以不能照抄。
   *  因此这里只做三件事：nand read 内核 -> setenv bootargs -> bootm。
   * ------------------------------------------------------------------ */
@@ -95,13 +140,29 @@ index 48c9723..89594ac 100644
  	nand_info_t *nand = &nand_info[CONFIG_NAND_FLASH_INFO_IDX];
  	size_t len = TPIMG_HDR_LEN;
  	u8 *h = tplflash_hdr;
- 	u32 koff, klen;
+-	u32 koff, klen;
 -	char cmd[256];
++	u32 koff, klen, exp_koff;
 +	char cmd[256], bootarg[96];
  
  	len = TPIMG_HDR_LEN;
  	if (nand_read(nand, hdr_addr, &len, h) || len != TPIMG_HDR_LEN) {
-@@ -1378,7 +1416,9 @@ static int tpl_boot_one(const char *name, u32 hdr_addr)
+@@ -1357,9 +1412,12 @@ static int tpl_boot_one(const char *name, u32 hdr_addr)
+ 
+ 	koff = be32(h + TPIMG_F_KERNEL_OFF);
+ 	klen = be32(h + TPIMG_F_KERNEL_LEN);
++	exp_koff = (hdr_addr == WTA301_TPHDR_OFF) ?
++		   WTA301_KERNEL_OFF : WTA301_B_KERNEL_OFF;
+ 
+-	if (!klen || klen > WTA301_KERNEL_MAX) {
+-		printf("tplboot: %s kernel length 0x%x out of range\n", name, klen);
++	if (koff != exp_koff || !klen || klen > WTA301_KERNEL_MAX) {
++		printf("tplboot: %s kernel offset/len 0x%x/0x%x invalid\n",
++		       name, koff, klen);
+ 		return -1;
+ 	}
+ 
+@@ -1378,7 +1436,9 @@ static int tpl_boot_one(const char *name, u32 hdr_addr)
  		setenv("bootargs", ba);
  	}
  

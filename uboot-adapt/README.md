@@ -176,3 +176,9 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
 
 下一步仍是上板前确认：TTL 串口（GPIO20/21，3.3V）+ 全量备份 + 只写一个槽并同步该槽 TP 头 `+0x90`
 （`58fbc2fd880e3f04e3bf43de45a536de`），保留另一槽原厂 U-Boot；切勿写一级 `factory_boot`。
+
+5. **U-Boot 槽上传校验加强**：`tpimg_uboot_validate()` 以前只检查 0x40000 长度，任意 256 KB 文件都会通过并写入
+   （一级只比 +0x90 的 md5，md5 对就跳转）。现在在写入前实际解压 LZMA 并检查 ARM reset 向量与 `U-Boot 20` banner，
+   不合格的槽镜像在网页校验/`tpluboot` 阶段就被拒绝。
+6. **启动槽头校验**：`tpl_boot_one()` 增加 kernel offset 必须等于该槽几何（`0x4880000` / `0x880000`）的检查，
+   避免坏头把 `nand read` 引到错误地址。
