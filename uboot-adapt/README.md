@@ -155,3 +155,24 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
 4. **只写单槽的槽位映射**：kit P23 的 `tpimg_uboot_write()` 对 `tpimg_uboot_target=1/2` 的写入顺序写反了
    （选 image_1 会写 image_2，选 image_2 会两槽都写）。`tplink_tpimg-fixes.patch` 改为 `w2` 只写 image_2、
    `w1` 只写 image_1，两槽都写时仍保持先 image_2 后 image_1，方便上板时只写一个槽保留另一槽原厂 U-Boot。
+
+## 已验证的构建产物（GitHub Actions run 53061110695，2027-01-01）
+
+- 构建平台：GitHub Actions `ubuntu-24.04`，工具链 `OpenWrt GCC 5.2.0`（固定 commit），工作流成功。
+- `u-boot.bin`：436,264 字节（0x6a828），banner `U-Boot 2016.01-9ce3157-dirty`；
+  md5 `6468afac6fe707af27ca6b6063540413`，
+  sha256 `fe5e24f996b1438b9f33ba81ec0469f88c0da4aa295f8488613d57ff9c9f02ae`。
+- `uboot_slot_0x40000.bin`：262,144 字节（0x40000），LZMA-Alone 压缩后 232,795 字节（0x38d5b，占槽 88.8%），
+  其余 0xFF 填充；解压逐字节等于 `u-boot.bin`；
+  md5 `58fbc2fd880e3f04e3bf43de45a536de`，
+  sha256 `56607c09bec2a6ecce4cea3e313366c2cc34f22999baf49d84eba66cd0404d42`，
+  crc32 `0x70c95681`。
+- 内嵌 combined DTB 表：1 条目，machid `0x08040001`，解压后 4,560 字节；回读 DTB 的串口
+  `gpio20/21 func=1`、`led_mesh gpio19`、`keys reset=32/wps=31`、`rtl8367s_reset_gpio=29`、
+  `switch_port_count=4`、`switch_phy_address=<0 1 2 3>`、PCIe 两个 disabled、`ssphy=1` 全部与预期一致。
+- 注：U-Boot 版本字符串带编译时刻，重新编译会产生不同 md5，属正常；以上哈希对应本次 artifact。
+- 本机保存：`/Users/pico/wta301-uboot-adapt/out/latest-u-boot.bin` 与
+  `/Users/pico/wta301-uboot-adapt/out/latest-uboot_slot_0x40000.bin`。
+
+下一步仍是上板前确认：TTL 串口（GPIO20/21，3.3V）+ 全量备份 + 只写一个槽并同步该槽 TP 头 `+0x90`
+（`58fbc2fd880e3f04e3bf43de45a536de`），保留另一槽原厂 U-Boot；切勿写一级 `factory_boot`。
