@@ -1,0 +1,94 @@
+diff --git a/board/qca/arm/common/tplink_tpimg.c b/board/qca/arm/common/tplink_tpimg.c
+index 48c9723..de50095 100644
+--- a/board/qca/arm/common/tplink_tpimg.c
++++ b/board/qca/arm/common/tplink_tpimg.c
+@@ -13,9 +13,13 @@
+ #include <nand.h>
+ #include <u-boot/md5.h>
+ #include <lzma/LzmaTools.h>
++#include <fdtdec.h>
++#include <image.h>
+ #include <failsafe/failsafe.h>
+ #include <failsafe/tplink_tpimg.h>
+ 
++DECLARE_GLOBAL_DATA_PTR;
++
+ const u8 tpimg_magic[8] = { 0x00, 0x00, 0x01, 0x00, 0x55, 0xaa, 0x9d, 0xd1 };
+ 
+ /* 网页刷 u-boot 时写入哪几个槽：0=两槽（默认） 1=只 image_1 2=只 image_2
+@@ -1336,13 +1340,41 @@ U_BOOT_CMD(tplcheck, 1, 0, do_tplcheck,
+  *      smem 布局下必然失败（实测 UBI init error 22），所以不能照抄。
+  *  因此这里只做三件事：nand read 内核 -> setenv bootargs -> bootm。
+  * ------------------------------------------------------------------ */
++
++/* Pick the FIT configuration to boot from the U-Boot DTB's config_name
++ * list (config@mp03.1 on A-MP03.1).  The kernel FIT's own default is
++ * config@mp02.1, so plain "bootm <addr>" would select the wrong board DTB. */
++static void tpl_bootm_arg(ulong addr, char *arg, size_t arglen)
++{
++	const char *cfg = getenv("config_name");
++	int count, i;
++
++	if (cfg && fit_conf_get_node((const void *)addr, cfg) >= 0) {
++		snprintf(arg, arglen, "0x%lx#%s", addr, cfg);
++		return;
++	}
++
++	count = fdt_count_strings(gd->fdt_blob, 0, "config_name");
++	for (i = 0; i < count; i++) {
++		if (fdt_get_string_index(gd->fdt_blob, 0, "config_name",
++					 i, &cfg) || !cfg)
++			continue;
++		if (fit_conf_get_node((const void *)addr, cfg) >= 0) {
++			snprintf(arg, arglen, "0x%lx#%s", addr, cfg);
++			return;
++		}
++	}
++
++	snprintf(arg, arglen, "0x%lx", addr);
++}
++
+ static int tpl_boot_one(const char *name, u32 hdr_addr)
+ {
+ 	nand_info_t *nand = &nand_info[CONFIG_NAND_FLASH_INFO_IDX];
+ 	size_t len = TPIMG_HDR_LEN;
+ 	u8 *h = tplflash_hdr;
+ 	u32 koff, klen;
+-	char cmd[256];
++	char cmd[256], bootarg[96];
+ 
+ 	len = TPIMG_HDR_LEN;
+ 	if (nand_read(nand, hdr_addr, &len, h) || len != TPIMG_HDR_LEN) {
+@@ -1378,7 +1410,9 @@ static int tpl_boot_one(const char *name, u32 hdr_addr)
+ 		setenv("bootargs", ba);
+ 	}
+ 
+-	snprintf(cmd, sizeof(cmd), "bootm 0x%x", TPIMG_BOOT_LOAD_ADDR);
++	tpl_bootm_arg(TPIMG_BOOT_LOAD_ADDR, bootarg, sizeof(bootarg));
++	snprintf(cmd, sizeof(cmd), "bootm %s", bootarg);
++	printf("tplboot: %s\n", cmd);
+ 	tpimg_run(cmd);		/* 成功则不再返回 */
+ 
+ 	printf("tplboot: %s did not boot\n", name);
+diff --git a/include/failsafe/tplink_tpimg.h b/include/failsafe/tplink_tpimg.h
+index 73a6c21..7b49908 100644
+--- a/include/failsafe/tplink_tpimg.h
++++ b/include/failsafe/tplink_tpimg.h
+@@ -284,10 +284,15 @@ int tpimg_get_status(struct tpimg_status *st);
+  */
+ int tpimg_boot_slot(void);
+ 
+-/* 内核读入的内存地址与可覆盖的默认 bootargs */
++/* 内核读入的内存地址与可覆盖的默认 bootargs。
++ * A-MP03.1 active-slot layout: raw squashfs rootfs on /dev/mtdblock6,
++ * UBI overlay on mtd7 (rootfs_data) and mtd3 (config).  Stock 1.0.12/1.0.18
++ * and the 2.0.2-adapted kernels also carry this as built-in cmdline; setting
++ * the same string here keeps non-forced kernels booting too. */
+ #define TPIMG_BOOT_LOAD_ADDR    0x44000000u
+ #define TPIMG_BOOT_ARGS_DEFAULT \
+-	"console=ttyMSM0,115200,n8 rw rootwait"
++	"console=ttyMSM0,115200n8 root=/dev/mtdblock6 rootfstype=squashfs" \
++	" ubi.mtd=7 ubi.mtd=3 rootwait swiotlb=1"
+ /* ---- 切启动槽（写 boot_flag） ----
+  *
+  * boot_flag 分区（物理 0x04000000 / 0x20000）首 8 字节 = 魔数 55aa4246 +

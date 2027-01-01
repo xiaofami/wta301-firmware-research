@@ -134,3 +134,20 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
 > `index.html`。不删除旧文件时它们也会被 `makefsdata` gzip 进 U-Boot，额外约 94 KB 已压缩数据，
 > 导致 LZMA 槽镜像 314 KB 超过 0x40000；workflow 只保留 `index.html`（与 kit 设计一致），
 > 这样明文约 423 KB、LZMA 槽镜像约 220 KB，可以装进 256 KB 槽。
+
+## 上板前的源码层复核（2026-01-01）
+
+对照实机 `/proc/device-tree`、原厂 1.0.18 U-Boot 内嵌 `QCA, IPQ5018-MP03.1` DTB 以及本机
+`u-boot-2016/arch/arm/dts/ipq5018-mp03.1.dts`，又修正了三处关键点：
+
+1. **串口 pinmux**：适配 DTS 的 console 引脚改为 `func = <1>`（`blsp0_uart0`），RX 下拉、TX 无上下拉，
+   与 stock `ipq5018-mp03.1.dts` 完全一致。此前沿用作者板的 `func=<0>` 会把 GPIO20/21 配回普通 GPIO，
+   导致 U-Boot 串口无输出。
+2. **启动 FIT 配置选择**：WTA301 的 kernel FIT 根 `default = "config@mp02.1"`，直接 `bootm 0x44000000`
+   会选错板型 DTB。`tplink_tpimg-fit-config.patch` 让 `tpl_boot_one()` 按 U-Boot 根 DTB 的
+   `config_name` 列表（`config@mp03.1`）拼出 `bootm 0x44000000#config@mp03.1`；同时默认 bootargs 改为
+   A-MP03.1 活动槽的 `root=/dev/mtdblock6 rootfstype=squashfs ubi.mtd=7 ubi.mtd=3 rootwait swiotlb=1`
+   （当前 1.0.12/1.0.18/2.0.2-adapted 内核虽带内置强制 cmdline，这里仍写成对非强制内核也正确的值）。
+3. **gmac2 交换机端口数**：`switch_port_count = <4>`、`switch_phy_address = <0 1 2 3>`（与 stock MP03.1
+   U-Boot DTS 和实机内核 DTB 的 4 个 PHY 一致）；USB 节点去掉作者板的 GPIO26 声明，仅保留
+   `ssphy = <1>`（defconfig 未启用 USB）。

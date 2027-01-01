@@ -1,27 +1,35 @@
-DTS validation (macOS, clang cpp + DTC 1.7.0, offline, no hardware)
+DTS offline validation (A-MP03.1 adaptation, re-run 2026-01-01)
+=============================================================
+Source : uboot-adapt/ipq5018-tplink-wta301.dts
+Command:
+  clang -E -P -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
+    -I <u-boot>/arch/arm/dts -I <u-boot>/include \
+    -I <u-boot>/arch/arm/dts/include -I <u-boot>/arch/arm/include \
+    uboot-adapt/ipq5018-tplink-wta301.dts -o /tmp/adapt.pp.dts
+  dtc -I dts -O dtb -o /tmp/adapt.dtb /tmp/adapt.pp.dts
+Result : 43 warnings (author DTS style / custom gpio props), 0 errors, DTB 4692 bytes
+grep machid in preprocessed DTS: exactly 1 line (machid = <0x8040001>;)
 
-Input : uboot-adapt/ipq5018-tplink-wta301.dts
-        (u-boot-2016 include paths from chenxin527/uboot-qsdk12.5-build @9ce3157)
-Result: dtc -I dts -O dtb => OK (4692 bytes; warnings only, same style as the
-        author's original DTS: custom gpio properties not phandle refs,
-        alias /gmac_gpio, i2c/spi bus warnings inherited from ipq5018-soc.dtsi)
+Read back from /tmp/adapt.dtb:
+  root compatible       = "qca,ipq5018-mp03.1\0qca,ipq5018"
+  machid                = 0x08040001 (matches live /proc/device-tree/machid = 08040001)
+  config_name           = "config@mp03.1\0config-mp03.1"
+  keys reset / wps      = gpio 32 / 31, pull=3 (up), oe=0, active_level=1 (ACTIVE_LOW)
+  leds led_mesh         = gpio 19, oe=1, active_level=0 (ACTIVE_HIGH),
+                          labels power_led/blink_led/system_led
+  serial_gpio           = only gpio20/21, func=1 (blsp0_uart0), RX pull=1, TX pull=0
+  nand qspi             = gpio4..9 func=2 (unchanged from kit)
+  pci@80000000          = disabled
+  pci@a0000000          = disabled
+  xhci@8a00000          = ssphy=1 (no board GPIO)
+  gmac_cfg              = ext_mdio_gpio=<36 37>, rtl8367s_reset_gpio=<29>
+  gmac1_cfg             = unit=0 base=0x39c00000 phy_address=7
+  gmac2_cfg             = unit=1 base=0x39d00000 fixed_link_2500=1,
+                          mac_pwr=0xaa545 s17c_switch_enable=1,
+                          switch_port_count=4 switch_phy_address=<0 1 2 3>,
+                          switch_gpio=39
 
-Compiled DTB key fields (read back with an FDT parser):
-  model          ipq5018-tplink-wta301
-  compatible     qca,ipq5018-mp03.1 | qca,ipq5018
-  machid         0x8040001
-  config_name    config@mp03.1 | config-mp03.1
-  /keys/reset    gpio 0x20 (32), active_level 0x1 (GPIO_ACTIVE_LOW)
-  /keys/wps      gpio 0x1f (31), active_level 0x1 (GPIO_ACTIVE_LOW)
-  /leds/led_mesh gpio 0x13 (19), out 0x0, oe 0x1, active_level 0x0 (HIGH)
-                 label = "power_led\0blink_led\0system_led"
-  /gmac_cfg      ext_mdio_gpio <0x24 0x25> (36 37), rtl8367s_reset_gpio 0x1d (29)
-  /gmac_cfg/gmac2_cfg  fixed_link_2500=1, mac_pwr=0xaa545,
-                 s17c_switch_enable=1, switch_gpio 0x27 (39)
-  /serial@78AF000/serial_gpio  children: blsp0_mux_uart_rx gpio 0x14 (20)
-                 blsp0_mux_uart_tx gpio 0x15 (21), func 0 (no GPIO28/29 group)
-  /pci@80000000  status disabled
-  /pci@a0000000  status disabled
-
-NOT done here: full U-Boot cross-compile (needs x86_64 Linux; workflow recipe is
-in github-actions-build-uboot-a-mp03.1.yml) and any on-device flashing/testing.
+Cross-check against stock 1.0.18 U-Boot embedded QCA,IPQ5018-MP03.1 DTB
+(arch/arm/dts/ipq5018-mp03.1.dts): serial func/pull, pci disabled, gmac PHY
+addresses and switch port map all match; deliberate differences are the kit's
+fixed_link_2500 + rtl8367s_reset_gpio=29 and A-MP03.1 keys/LEDs.
