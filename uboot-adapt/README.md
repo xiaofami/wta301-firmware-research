@@ -156,17 +156,17 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
    （选 image_1 会写 image_2，选 image_2 会两槽都写）。`tplink_tpimg-fixes.patch` 改为 `w2` 只写 image_2、
    `w1` 只写 image_1，两槽都写时仍保持先 image_2 后 image_1，方便上板时只写一个槽保留另一槽原厂 U-Boot。
 
-## 已验证的构建产物（GitHub Actions run 53061110695，2027-01-01）
+## 已验证的构建产物（GitHub Actions run 53068725289，2027-01-01）
 
 - 构建平台：GitHub Actions `ubuntu-24.04`，工具链 `OpenWrt GCC 5.2.0`（固定 commit），工作流成功。
-- `u-boot.bin`：436,264 字节（0x6a828），banner `U-Boot 2016.01-9ce3157-dirty`；
-  md5 `6468afac6fe707af27ca6b6063540413`，
-  sha256 `fe5e24f996b1438b9f33ba81ec0469f88c0da4aa295f8488613d57ff9c9f02ae`。
-- `uboot_slot_0x40000.bin`：262,144 字节（0x40000），LZMA-Alone 压缩后 232,795 字节（0x38d5b，占槽 88.8%），
+- `u-boot.bin`：436,544 字节（0x6a940），banner `U-Boot 2016.01-9ce3157-dirty`；
+  md5 `ba9ca784bcb42b2aefe04718fe570cdd`，
+  sha256 `5c9b6ceac81d826e0c684391f62b11e3b6b443af6a8cbfec8a71a517d463d3fa`。
+- `uboot_slot_0x40000.bin`：262,144 字节（0x40000），LZMA-Alone 压缩后 232,895 字节（0x38dbf，占槽 88.8%），
   其余 0xFF 填充；解压逐字节等于 `u-boot.bin`；
-  md5 `58fbc2fd880e3f04e3bf43de45a536de`，
-  sha256 `56607c09bec2a6ecce4cea3e313366c2cc34f22999baf49d84eba66cd0404d42`，
-  crc32 `0x70c95681`。
+  md5 `7bd66ee5d1c2a8f006773acd91d110b2`，
+  sha256 `569ecf73767edc6539414dd571ab4a4ebd553aa0d4f387ac4f88e904e064ff04`，
+  crc32 `0x73566cf0`。
 - 内嵌 combined DTB 表：1 条目，machid `0x08040001`，解压后 4,560 字节；回读 DTB 的串口
   `gpio20/21 func=1`、`led_mesh gpio19`、`keys reset=32/wps=31`、`rtl8367s_reset_gpio=29`、
   `switch_port_count=4`、`switch_phy_address=<0 1 2 3>`、PCIe 两个 disabled、`ssphy=1` 全部与预期一致。
@@ -175,10 +175,4 @@ USB 节点保留的影响、社区 P23 双槽写入逻辑（作者也标为未�
   `/Users/pico/wta301-uboot-adapt/out/latest-uboot_slot_0x40000.bin`。
 
 下一步仍是上板前确认：TTL 串口（GPIO20/21，3.3V）+ 全量备份 + 只写一个槽并同步该槽 TP 头 `+0x90`
-（`58fbc2fd880e3f04e3bf43de45a536de`），保留另一槽原厂 U-Boot；切勿写一级 `factory_boot`。
-
-5. **U-Boot 槽上传校验加强**：`tpimg_uboot_validate()` 以前只检查 0x40000 长度，任意 256 KB 文件都会通过并写入
-   （一级只比 +0x90 的 md5，md5 对就跳转）。现在在写入前实际解压 LZMA 并检查 ARM reset 向量与 `U-Boot 20` banner，
-   不合格的槽镜像在网页校验/`tpluboot` 阶段就被拒绝。
-6. **启动槽头校验**：`tpl_boot_one()` 增加 kernel offset 必须等于该槽几何（`0x4880000` / `0x880000`）的检查，
-   避免坏头把 `nand read` 引到错误地址。
+（`7bd66ee5d1c2a8f006773acd91d110b2`），保留另一槽原厂 U-Boot；切勿写一级 `factory_boot`。
